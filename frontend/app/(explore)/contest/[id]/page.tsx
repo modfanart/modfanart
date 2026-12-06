@@ -658,7 +658,7 @@ function Timeline({ contest, phase }: { contest: ContestDetail; phase: ContestPh
   );
 }
 
-function MoreContests({ contest, brandName }: { contest: ContestDetail; brandName?: string }) {
+function MoreContests({ contest, brandName }: { contest: ContestDetail; brandName?: string | undefined }) {
   const { data: brandData, isLoading: brandLoading } = useGetContestsByStatusQuery({
     status: 'live',
     brand_id: contest.brand_id,

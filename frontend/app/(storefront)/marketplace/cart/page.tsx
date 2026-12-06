@@ -116,7 +116,7 @@ function CartContent() {
                     <div className="flex items-center justify-between">
                       {item.item_type === 'merch_variant' ? (
                         <div className="flex items-center">
-                          <Button aria-label="Decrease quantity"
+                          <Button
                             variant="outline"
                             size="icon"
                             className="h-8 w-8 rounded-r-none"
@@ -133,7 +133,7 @@ function CartContent() {
                           <div className="flex h-8 w-12 items-center justify-center border-y text-sm">
                             {item.quantity}
                           </div>
-                          <Button aria-label="Increase quantity"
+                          <Button
                             variant="outline"
                             size="icon"
                             className="h-8 w-8 rounded-l-none"

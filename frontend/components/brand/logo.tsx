@@ -22,7 +22,7 @@ const SRC = {
   mark: { dark: '/brand/mod-mark-dark.png', light: '/brand/mod-mark-light.png', w: 258, h: 258 },
 } as const;
 
-export function Logo({ variant = 'full', tone = 'dark', className, priority }: LogoProps) {
+export function Logo({ variant = 'full', tone = 'dark', className, priority = false }: LogoProps) {
   const s = SRC[variant];
   return (
     <Image

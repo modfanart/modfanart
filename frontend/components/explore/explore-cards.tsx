@@ -31,9 +31,9 @@ export function ContestCard({
   className,
 }: {
   contest: Contest;
-  brand?: BrandLite;
+  brand?: BrandLite | undefined;
   /** Rails use a fixed width; grids pass "w-full". */
-  className?: string;
+  className?: string | undefined;
 }) {
   const phase = getContestPhase(contest);
   const urgency = urgencyOf(contest.submission_end_date);
@@ -238,7 +238,7 @@ export function UpcomingRow({
   interested,
 }: {
   contest: Contest;
-  brand?: BrandLite;
+  brand?: BrandLite | undefined;
   interested: boolean;
 }) {
   const opens = new Date(contest.start_date);
@@ -269,7 +269,7 @@ export function UpcomingRow({
 
 /* ─── Winners announced ──────────────────────────────────────────────── */
 
-export function WinnerCard({ contest, brand }: { contest: Contest; brand?: BrandLite }) {
+export function WinnerCard({ contest, brand }: { contest: Contest; brand?: BrandLite | undefined }) {
   return (
     <Link
       href={contestHref(contest)}

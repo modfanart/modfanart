@@ -25,7 +25,8 @@ export function ShareButton({
     const url = window.location.href;
     try {
       if (navigator.share) {
-        await navigator.share({ title, text, url });
+        // ShareData must not carry text: undefined (exactOptionalPropertyTypes).
+        await navigator.share(text ? { title, text, url } : { title, url });
       } else {
         await navigator.clipboard.writeText(url);
         toast({ title: 'Link copied' });

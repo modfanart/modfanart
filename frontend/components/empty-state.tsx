@@ -8,11 +8,13 @@ import type React from 'react';
 interface EmptyStateProps {
   title: string;
   description: string;
-  actionLabel?: string;
-  actionLink?: string;
-  icon?: React.ReactNode;
+  // `| undefined` so callers can pass a conditional value (the project builds
+  // with exactOptionalPropertyTypes).
+  actionLabel?: string | undefined;
+  actionLink?: string | undefined;
+  icon?: React.ReactNode | undefined;
   /** @deprecated no longer renders anything; kept so old call sites compile. */
-  showImage?: boolean;
+  showImage?: boolean | undefined;
 }
 
 // The action is opt-in: pass actionLink to get a button. It used to default to

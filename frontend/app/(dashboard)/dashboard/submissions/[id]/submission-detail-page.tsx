@@ -259,7 +259,10 @@ function SubmissionDetailPageContent({ id }: Props) {
   const statusInfo = STATUS_STYLES[artwork.status] ?? STATUS_STYLES.draft;
   const activePricingTiers = (artwork.pricing_tiers ?? []).filter((t) => t.is_active);
   const sortedCategories = [...categories].sort((a, b) => a.name.localeCompare(b.name));
-  const isWinner = contestEntry?.rank === 1;
+  // The my-entries rows are flat (entry_status / entry_rank). This read
+  // `.rank`, which never exists there, so the badge never showed. A selected
+  // winner is status 'winner' whatever its place.
+  const isWinner = contestEntry?.entry_status === 'winner';
 
   return (
     <div className="container mx-auto py-6 px-4 md:px-6">

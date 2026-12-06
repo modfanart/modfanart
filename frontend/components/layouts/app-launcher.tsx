@@ -90,7 +90,7 @@ export function LauncherGrid({
                 <li key={`${group.title}-${item.href}`}>
                   <Link
                     href={item.href}
-                    onClick={onNavigate}
+                    onClick={() => onNavigate?.()}
                     aria-current={active ? 'page' : undefined}
                     className={cn(
                       'group flex h-full flex-col items-center gap-1.5 rounded-xl border p-3 text-center transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',

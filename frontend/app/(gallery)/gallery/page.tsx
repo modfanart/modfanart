@@ -104,7 +104,7 @@ function GalleryInner() {
     const el = sentinel.current;
     if (!el || !meta.hasNext || meta.loading) return;
     const io = new IntersectionObserver(
-      ([e]) => e.isIntersecting && setPages((p) => p + 1),
+      ([e]) => e?.isIntersecting && setPages((p) => p + 1),
       { rootMargin: '600px 0px' }
     );
     io.observe(el);

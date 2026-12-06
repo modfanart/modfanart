@@ -25,15 +25,15 @@ export function ExploreRail({
   className,
 }: {
   title: string;
-  subtitle?: string;
-  href?: string;
-  seeAllLabel?: string;
-  loading?: boolean;
-  isEmpty?: boolean;
+  subtitle?: string | undefined;
+  href?: string | undefined;
+  seeAllLabel?: string | undefined;
+  loading?: boolean | undefined;
+  isEmpty?: boolean | undefined;
   /** Placeholder cards shown while loading. */
-  skeleton?: React.ReactNode;
+  skeleton?: React.ReactNode | undefined;
   children: React.ReactNode;
-  className?: string;
+  className?: string | undefined;
 }) {
   const headingId = useId();
   const scroller = useRef<HTMLDivElement>(null);

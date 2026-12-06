@@ -143,21 +143,21 @@ const artworkApi = createApi({
     getArtworks: builder.query<
       ArtworkListResponse,
       {
-        page?: number;
-        limit?: number;
-        status?: string;
-        category?: string;
+        page?: number | undefined;
+        limit?: number | undefined;
+        status?: string | undefined;
+        category?: string | undefined;
         /** newest (default) or popular (favourites, then views) */
-        sort?: 'newest' | 'popular';
+        sort?: 'newest' | 'popular' | undefined;
         /** only artworks created in the last N days */
-        since_days?: number;
+        since_days?: number | undefined;
         /** brand id or slug */
-        brand?: string;
+        brand?: string | undefined;
         /** creator (user) id — "More from this artist" */
-        creator?: string;
+        creator?: string | undefined;
         /** tag slug or name */
-        tag?: string;
-        search?: string;
+        tag?: string | undefined;
+        search?: string | undefined;
       } | void
     >({
       query: (params) => {

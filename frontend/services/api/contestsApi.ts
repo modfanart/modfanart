@@ -400,7 +400,12 @@ const contestsApi = createApi({
     // Listing & Detail
     getContests: builder.query<
       GetContestsResponse,
-      { status?: string; brandId?: string; activeOnly?: boolean; limit?: number } | void
+      {
+        status?: string | undefined;
+        brandId?: string | undefined;
+        activeOnly?: boolean | undefined;
+        limit?: number | undefined;
+      } | void
     >({
       query: (params) => ({
         url: '/contest',

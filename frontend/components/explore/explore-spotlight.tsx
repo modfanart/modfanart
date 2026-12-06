@@ -60,6 +60,8 @@ export function ExploreSpotlight({
   if (!contests.length) return null;
 
   const c = contests[Math.min(index, contests.length - 1)];
+  // Unreachable (length checked above) but noUncheckedIndexedAccess can't know that.
+  if (!c) return null;
   const brand = brands.get(c.brand_id);
   const left = countdownParts(c.submission_end_date, now);
 

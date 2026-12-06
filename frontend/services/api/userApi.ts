@@ -46,6 +46,8 @@ export interface UserProfile {
   };
 
   profile: {
+    /** Public display name (Settings > Profile); falls back to the username. */
+    display_name?: string | null;
     twitter?: string | null;
     instagram?: string | null;
     facebook?: string | null;

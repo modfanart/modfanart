@@ -240,7 +240,7 @@ export function ProductDetail({ id }: { id: string }) {
 
           <div className="flex items-center gap-4">
             <div className="flex items-center">
-              <Button aria-label="Decrease quantity"
+              <Button
                 variant="outline"
                 size="icon"
                 className="h-10 w-10 rounded-r-none"
@@ -253,7 +253,7 @@ export function ProductDetail({ id }: { id: string }) {
               <div className="flex h-10 w-14 items-center justify-center border-y text-sm" aria-live="polite">
                 {quantity}
               </div>
-              <Button aria-label="Increase quantity"
+              <Button
                 variant="outline"
                 size="icon"
                 className="h-10 w-10 rounded-l-none"

@@ -1,14 +1,18 @@
 // Site-wide SEO constants and helpers shared by server components
 // (generateMetadata, JSON-LD) and the sitemap.
 
-export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://www.modfanofficial.com').replace(/\/$/, '');
+import { API_BASE_URL } from '@/services';
+
+export const SITE_URL = (
+  process.env.NEXT_PUBLIC_SITE_URL || 'https://www.modfanofficial.com'
+).replace(/\/$/, '');
 export const SITE_NAME = 'MOD';
 
-/** API base for server-side fetches (same host the browser client uses). */
-export const SERVER_API =
-  process.env.API_INTERNAL_URL ||
-  process.env.NEXT_PUBLIC_API_URL ||
-  (process.env.NODE_ENV === 'development' ? 'http://localhost:5000/api' : 'https://api.modfanofficial.com/api');
+/**
+ * API base for server-side fetches (profile pages, sitemap). The same URL the
+ * browser clients use, from services/index.ts, so there is one place to change it.
+ */
+export const SERVER_API = API_BASE_URL;
 
 export function absoluteUrl(path: string): string {
   return `${SITE_URL}${path.startsWith('/') ? path : `/${path}`}`;
@@ -16,7 +20,10 @@ export function absoluteUrl(path: string): string {
 
 /** Collapse whitespace, strip tags and cut at a word boundary for meta descriptions. */
 export function metaDescription(text: string | null | undefined, max = 158): string {
-  const clean = (text ?? '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  const clean = (text ?? '')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
   if (clean.length <= max) return clean;
   const cut = clean.slice(0, max - 1);
   const space = cut.lastIndexOf(' ');
@@ -37,7 +44,11 @@ export function jsonLd(data: unknown): string {
 }
 
 /** The name to show for a user: profile display name, else the username. */
-export function artistDisplayName(u: { username: string; profile?: Record<string, unknown> | null }): string {
-  const dn = typeof u.profile?.display_name === 'string' ? u.profile.display_name.trim() : '';
+export function artistDisplayName(u: {
+  username: string;
+  profile?: Record<string, unknown> | null;
+}): string {
+  const raw = u.profile?.['display_name'];
+  const dn = typeof raw === 'string' ? raw.trim() : '';
   return dn || u.username;
 }

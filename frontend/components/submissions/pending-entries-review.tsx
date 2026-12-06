@@ -200,8 +200,11 @@ export function PendingEntriesReview({
 
   // Only contests this manager owns, each paired with the brand slug its detail
   // link should sit under. Drafts cannot have entries.
-  const myContests = contestsWithBrandSlug(contestsData?.contests, brands).filter(
-    ({ contest }) => contest.status !== 'draft' && contest.status !== 'archived'
+  // (Filtered before pairing: contestsWithBrandSlug returns a narrower contest
+  // type without `status`.)
+  const myContests = contestsWithBrandSlug(
+    (contestsData?.contests ?? []).filter((c) => c.status !== 'draft' && c.status !== 'archived'),
+    brands
   );
 
   const [counts, setCounts] = useState<Record<string, number>>({});
