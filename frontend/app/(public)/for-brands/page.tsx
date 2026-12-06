@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import Image from 'next/image';
+import { Logo } from '@/components/brand/logo';
 import { Button } from '@/components/ui/button';
 import {
   ShieldCheck,
@@ -45,14 +46,22 @@ function SafeImage({ src, alt = '', fill = false, className = '', ...rest }: any
 function FaqItem({ question, answer }: { question: string; answer: string }) {
   const [open, setOpen] = useState(false);
   return (
-    <div className="border-b border-border py-5 cursor-pointer" onClick={() => setOpen(!open)}>
-      <div className="flex items-center justify-between">
+    // Was a clickable <div>: not reachable by keyboard, not announced as
+    // expandable. A real button with aria-expanded fixes both.
+    <div className="border-b border-border py-5">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+        className="flex w-full items-center justify-between text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
+      >
         <span className="text-sm font-medium text-foreground">{question}</span>
         <ChevronDown
           size={18}
+          aria-hidden="true"
           className={`text-primary transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
         />
-      </div>
+      </button>
       {open && <p className="mt-3 text-sm text-muted-foreground leading-relaxed">{answer}</p>}
     </div>
   );
@@ -81,7 +90,7 @@ export default function ForBrandsPage() {
             YOUR TERMS.
           </h1>
 
-          <p className="mt-6 text-sm text-gray-300 max-w-2xl leading-relaxed">
+          <p className="mt-6 text-sm text-inverse-muted max-w-2xl leading-relaxed">
             MOD Fan Official helps brands turn fan creativity into officially licensed merchandise
             through structured campaigns, clear guidelines, and brand-led approval. Fans already
             create art inspired by your IP.
@@ -89,7 +98,7 @@ export default function ForBrandsPage() {
             MOD gives you a safe, controlled way to engage it, without losing ownership, control, or
             credibility.
           </p>
-          <p className="mt-3 text-sm text-gray-300 max-w-2xl leading-relaxed">
+          <p className="mt-3 text-sm text-inverse-muted max-w-2xl leading-relaxed">
             MOD is more than a marketplace. It is structured licensing infrastructure designed to
             help you activate fan creativity with intelligence and control. Nothing goes live
             without your approval.
@@ -146,7 +155,7 @@ export default function ForBrandsPage() {
             The result is a{' '}
             <span className="relative inline-block text-primary">
               lose-lose situation,
-              <img src={underline.src} alt="" className="absolute left-0 -bottom-2 w-full" />
+              <img loading="lazy" decoding="async" src={underline.src} alt="" className="absolute left-0 -bottom-2 w-full" />
             </span>{' '}
             for brands and for fans.
           </p>
@@ -156,12 +165,12 @@ export default function ForBrandsPage() {
       {/* ══════════════════════ THE MOD APPROACH ════════════════════════ */}
       <section className="bg-background py-6 px-6">
         <div className="max-w-5xl mx-auto">
-          <div className="flex flex-col md:flex-row rounded-3xl overflow-hidden shadow-lg bg-[#F4F4F4]">
+          <div className="flex flex-col md:flex-row rounded-3xl overflow-hidden shadow-lg bg-muted">
             {/* Left text */}
             <div className="flex-1 p-10">
               <div className="flex items-center gap-3 mb-5">
                 <span className="w-10 h-10 rounded-full bg-background flex items-center justify-center mb-4">
-                  <img src={star2.src} alt="Award 1" className="w-6 h-6" />
+                  <img loading="lazy" decoding="async" src={star2.src} alt="" aria-hidden="true" className="w-6 h-6" />
                 </span>
                 <h3 className="text-2xl font-bold">The MOD Approach</h3>
               </div>
@@ -210,22 +219,22 @@ export default function ForBrandsPage() {
           <div className="mt-14 space-y-10">
             {[
               {
-                icon: <img src={guideline1.src} alt="icon" className="w-5 h-5 object-contain" />,
+                icon: <img loading="lazy" decoding="async" src={guideline1.src} alt="" aria-hidden="true" className="w-5 h-5 object-contain" />,
                 title: 'Set Your Brand Guidelines',
                 body: "You decide what's acceptable, what's off-limits, and what fits your brand. These guidelines shape every submission.",
               },
               {
-                icon: <img src={jobapp1.src} alt="icon" className="w-5 h-5 object-contain" />,
+                icon: <img loading="lazy" decoding="async" src={jobapp1.src} alt="" aria-hidden="true" className="w-5 h-5 object-contain" />,
                 title: 'Review Submissions',
                 body: "Artists submit work tied to your campaign. Submissions are screened using MOD's AI-powered review system, which automatically evaluates designs against your brand guidelines, flags potential issues, and shortlists relevant work before it reaches your dashboard.\n\nYou can rely on intelligent automation while retaining full human approval authority at any time and at your discretion.",
               },
               {
-                icon: <img src={badge5.src} alt="icon" className="w-5 h-5 object-contain" />,
+                icon: <img loading="lazy" decoding="async" src={badge5.src} alt="" aria-hidden="true" className="w-5 h-5 object-contain" />,
                 title: 'License Approved Art',
                 body: 'You choose what moves forward. Approved designs are licensed under terms you control, including usage and royalties.',
               },
               {
-                icon: <img src={certificate1.src} alt="icon" className="w-5 h-5 object-contain" />,
+                icon: <img loading="lazy" decoding="async" src={certificate1.src} alt="" aria-hidden="true" className="w-5 h-5 object-contain" />,
                 title: 'Generate Licensed Revenue',
                 body: 'Approved artwork becomes official merchandise. Sales are tracked, royalties are distributed, and everything stays transparent. At every step, control stays with you.',
               },
@@ -260,7 +269,7 @@ export default function ForBrandsPage() {
 
           <div className="flex flex-col md:flex-row rounded-3xl overflow-hidden shadow-lg">
             {/* Left — dark */}
-            <div className="flex-1 bg-[#111] text-white p-10 space-y-7">
+            <div className="flex-1 bg-inverse text-white p-10 space-y-7">
               {[
                 {
                   title: 'IP Protection',
@@ -286,17 +295,8 @@ export default function ForBrandsPage() {
             </div>
 
             {/* Right — purple gradient with logo */}
-            <div className="w-full md:w-[280px] bg-gradient-to-br from-primary to-primary flex items-center justify-center p-10">
-              <span className="text-5xl font-black text-foreground tracking-widest select-none">
-                <Image
-                  src="https://hebbkx1anhila5yf.public.blob.vercel-storage.com/mod-logo-dark-gTZuJePnecraDwGyMlBCHe6E6xJgsx.png"
-                  alt="MOD Logo"
-                  width={260}
-                  height={88}
-                  className="h-18 w-auto"
-                  priority
-                />
-              </span>
+            <div className="w-full md:w-[280px] bg-primary flex items-center justify-center p-10">
+              <Logo tone="light" className="h-16 w-auto" />
             </div>
           </div>
 
@@ -319,19 +319,19 @@ export default function ForBrandsPage() {
           <div className="mt-12 flex flex-col md:flex-row items-center justify-center gap-3">
             {[
               {
-                icon: <img src={marketing1.src} alt="icon" className="w-8 h-8 object-contain" />,
+                icon: <img loading="lazy" decoding="async" src={marketing1.src} alt="" aria-hidden="true" className="w-8 h-8 object-contain" />,
                 text: 'A brand launches a fan art campaign with clear guidelines.',
               },
               {
-                icon: <img src={ipAddress1.src} alt="icon" className="w-8 h-8 object-contain" />,
+                icon: <img loading="lazy" decoding="async" src={ipAddress1.src} alt="" aria-hidden="true" className="w-8 h-8 object-contain" />,
                 text: 'Artists submit designs inspired by the IP.',
               },
               {
-                icon: <img src={badge5.src} alt="icon" className="w-8 h-8 object-contain" />,
+                icon: <img loading="lazy" decoding="async" src={badge5.src} alt="" aria-hidden="true" className="w-8 h-8 object-contain" />,
                 text: 'Submissions are reviewed and approved by the brand.',
               },
               {
-                icon: <img src={certificate1.src} alt="icon" className="w-8 h-8 object-contain" />,
+                icon: <img loading="lazy" decoding="async" src={certificate1.src} alt="" aria-hidden="true" className="w-8 h-8 object-contain" />,
                 text: 'Selected artwork becomes officially licensed merchandise.',
               },
             ].map(({ icon, text }, i) => (
@@ -376,7 +376,7 @@ export default function ForBrandsPage() {
                 READY TO LAUNCH
                 <br />A CAMPAIGN?
               </h2>
-              <p className="mt-5 text-sm text-gray-300 max-w-xl mx-auto">
+              <p className="mt-5 text-sm text-inverse-muted max-w-xl mx-auto">
                 If your fandom is already creating around your IP, the opportunity already exists.
                 MOD helps you activate it safely, legally, and on your terms.
               </p>

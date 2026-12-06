@@ -677,44 +677,60 @@ class ContestEntryController {
    */
   static async getAllMyEntries(req, res) {
     try {
-      const { status, contestId, limit = 20, offset = 0 } = req.query;
+      const { status, contestId } = req.query;
+      // Was `limit = 20` passed straight to SQL: callers that sent no limit
+      // (artworks page, submission detail) silently lost every entry past the
+      // 20th, and `?limit=abc` became LIMIT NaN -> 500. Default high enough
+      // for a dashboard, cap it, and never trust the raw value.
+      const limit = Math.min(200, Math.max(1, parseInt(req.query.limit, 10) || 100));
+      const offset = Math.max(0, parseInt(req.query.offset, 10) || 0);
 
-      let query = db
-        .selectFrom('contest_entries')
-        .innerJoin('contests', 'contests.id', 'contest_entries.contest_id')
-        .innerJoin('artworks', 'artworks.id', 'contest_entries.artwork_id')
-        .select([
-          'contest_entries.id as entry_id',
-          'contest_entries.status as entry_status',
+      const filtered = (q) => {
+        q = q.where('contest_entries.creator_id', '=', req.user.id);
+        if (status) q = q.where('contest_entries.status', '=', status);
+        if (contestId) q = q.where('contest_entries.contest_id', '=', contestId);
+        return q;
+      };
 
-          'contest_entries.created_at as submitted_at',
+      const entries = await filtered(
+        db
+          .selectFrom('contest_entries')
+          .innerJoin('contests', 'contests.id', 'contest_entries.contest_id')
+          .innerJoin('artworks', 'artworks.id', 'contest_entries.artwork_id')
+          .select([
+            'contest_entries.id as entry_id',
+            'contest_entries.status as entry_status',
+            'contest_entries.rank as entry_rank',
+            'contest_entries.licensing_status',
 
-          'contests.id as contest_id',
-          'contests.title as contest_title',
-          'contests.status as contest_status',
+            'contest_entries.created_at as submitted_at',
 
-          'artworks.id as artwork_id',
-          'artworks.title as artwork_title',
-          'artworks.thumbnail_url',
-        ])
-        .where('contest_entries.creator_id', '=', req.user.id)
-        .orderBy('contest_entries.created_at', 'desc');
+            'contests.id as contest_id',
+            'contests.title as contest_title',
+            'contests.slug as contest_slug',
+            'contests.status as contest_status',
+            'contests.submission_end_date as contest_submission_end_date',
 
-      if (status) {
-        query = query.where('contest_entries.status', '=', status);
-      }
+            'artworks.id as artwork_id',
+            'artworks.title as artwork_title',
+            'artworks.thumbnail_url',
+            'artworks.file_url as artwork_file_url',
+          ])
+      )
+        .orderBy('contest_entries.created_at', 'desc')
+        .limit(limit)
+        .offset(offset)
+        .execute();
 
-      if (contestId) {
-        query = query.where('contest_entries.contest_id', '=', contestId);
-      }
-
-      query = query.limit(Number(limit)).offset(Number(offset));
-
-      const entries = await query.execute();
+      // `total` used to be entries.length (the page size), so clients could
+      // never tell there were more.
+      const countRow = await filtered(db.selectFrom('contest_entries'))
+        .select(sql`count(*)::int`.as('total'))
+        .executeTakeFirst();
 
       res.json({
         entries,
-        total: entries.length,
+        total: Number(countRow?.total ?? entries.length),
       });
     } catch (err) {
       console.error('Get my entries error:', err);

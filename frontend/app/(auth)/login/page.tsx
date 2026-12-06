@@ -6,7 +6,14 @@ import Link from 'next/link';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
-import { signInWithEmailAndPassword, signInWithPopup, GoogleAuthProvider } from 'firebase/auth';
+import {
+  signInWithEmailAndPassword,
+  signInWithPopup,
+  GoogleAuthProvider,
+  setPersistence,
+  browserLocalPersistence,
+  browserSessionPersistence,
+} from 'firebase/auth';
 import { firebaseAuth } from '@/lib/firebase';
 import { Button } from '@/components/ui/button';
 import {
@@ -33,6 +40,13 @@ const formSchema = z.object({
 
 type FormValues = z.infer<typeof formSchema>;
 
+function applyRememberMe(remember: boolean) {
+  return setPersistence(
+    firebaseAuth,
+    remember ? browserLocalPersistence : browserSessionPersistence
+  );
+}
+
 export default function LoginPage() {
   return (
     <Suspense fallback={null}>
@@ -52,12 +66,18 @@ function LoginPageInner() {
 
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
-    defaultValues: { email: '', password: '', rememberMe: false },
+    // Checked by default: Firebase's default is to stay signed in, so an
+    // untouched box keeps today's behaviour.
+    defaultValues: { email: '', password: '', rememberMe: true },
   });
 
   async function onSubmit(values: FormValues) {
     setIsLoading(true);
     try {
+      // A1: "Remember me" used to do nothing. The session is restored from
+      // Firebase (Providers.tsx onIdTokenChanged), so its persistence decides
+      // whether the user is still signed in after closing the browser.
+      await applyRememberMe(values.rememberMe ?? true);
       const credential = await signInWithEmailAndPassword(
         firebaseAuth,
         values.email,
@@ -112,6 +132,10 @@ function LoginPageInner() {
     try {
       const provider = new GoogleAuthProvider();
       const credential = await signInWithPopup(firebaseAuth, provider);
+      // Applied after the popup: awaiting anything before signInWithPopup loses
+      // the click gesture and Safari blocks the popup. setPersistence moves the
+      // current session to the chosen storage.
+      await applyRememberMe(form.getValues('rememberMe') ?? true);
       const idToken = await credential.user.getIdToken();
 
       const syncRes = await fetch(`${API_BASE_URL}/auth/sync`, {
@@ -157,7 +181,7 @@ function LoginPageInner() {
       </Link>
 
       {form.formState.errors.root && (
-        <div className="bg-destructive-subtle border border-destructive/30 text-destructive px-4 py-3 rounded mb-6">
+        <div className="bg-destructive-subtle border border-destructive/30 text-destructive-strong px-4 py-3 rounded mb-6">
           {form.formState.errors.root.message}
         </div>
       )}

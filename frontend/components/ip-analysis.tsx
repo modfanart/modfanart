@@ -29,14 +29,14 @@ export function IpAnalysis({ analysis }: IpAnalysisProps) {
           className={`mt-4 ${analysis.score >= 70 ? 'bg-success-subtle border-success/30' : 'bg-warning-subtle border-warning/30'}`}
         >
           {analysis.score >= 70 ? (
-            <CheckCircle className="h-4 w-4 text-success" />
+            <CheckCircle className="h-4 w-4 text-success-strong" />
           ) : (
             <AlertCircle className="h-4 w-4 text-warning-strong" />
           )}
-          <AlertTitle className={analysis.score >= 70 ? 'text-success' : 'text-warning-strong'}>
+          <AlertTitle className={analysis.score >= 70 ? 'text-success-strong' : 'text-warning-strong'}>
             {analysis.score >= 70 ? 'Likely Compliant' : 'Requires Review'}
           </AlertTitle>
-          <AlertDescription className={analysis.score >= 70 ? 'text-success' : 'text-warning-strong'}>
+          <AlertDescription className={analysis.score >= 70 ? 'text-success-strong' : 'text-warning-strong'}>
             {analysis.score >= 70
               ? 'This submission appears to comply with IP guidelines.'
               : 'This submission requires manual review for IP compliance.'}

@@ -3,6 +3,17 @@ const Favorite = require("../models/favorite.model");
 const Artwork = require("../models/artwork.model");
 const { db } = require("../../../config");
 class FavoriteController {
+  // GET /artworks/:artworkId/favorite -> { isFavorited }
+  static async isFavorited(req, res) {
+    try {
+      const isFavorited = await Favorite.isFavorited(req.user.id, "artwork", req.params.artworkId);
+      res.json({ isFavorited: !!isFavorited });
+    } catch (error) {
+      console.error(error);
+      res.status(500).json({ error: "Failed to check favorite" });
+    }
+  }
+
   // POST /artworks/:artworkId/favorite
   static async toggleFavorite(req, res) {
     try {
@@ -39,9 +50,18 @@ class FavoriteController {
           .execute();
       }
 
+      const counts = await db
+        .selectFrom("artworks")
+        .select("favorites_count")
+        .where("id", "=", artworkId)
+        .executeTakeFirst();
+
       res.json({
+        success: true,
         message: wasFavorited ? "Removed from favorites" : "Added to favorites",
         favorited: !wasFavorited,
+        isFavorited: !wasFavorited,
+        favorites_count: counts?.favorites_count ?? null,
       });
     } catch (error) {
       console.error(error);

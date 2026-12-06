@@ -30,9 +30,11 @@ import {
   formatProductPrice,
   titleCase,
 } from '@/lib/marketplace/format';
+import { useConfirm } from '@/components/ui/confirm-dialog';
 
 export function SellerProducts({ storeBase }: { storeBase: string }) {
   const { toast } = useToast();
+  const confirm = useConfirm();
   const { data: products, isLoading } = useGetMyMerchProductsQuery();
   const [submit, { isLoading: submitting }] = useSubmitMerchForReviewMutation();
   const [remove] = useDeleteMerchProductMutation();
@@ -172,10 +174,15 @@ export function SellerProducts({ storeBase }: { storeBase: string }) {
                       <Button
                         size="icon"
                         variant="ghost"
-                        className="text-destructive"
+                        className="text-destructive-strong"
                         aria-label={`Delete ${p.title}`}
-                        onClick={() => {
-                          if (!window.confirm(`Delete "${p.title}"? This cannot be undone.`)) return;
+                        onClick={async () => {
+                          const ok = await confirm({
+                            title: `Delete "${p.title}"?`,
+                            description: 'This cannot be undone.',
+                            destructive: true,
+                          });
+                          if (!ok) return;
                           remove(p.id)
                             .unwrap()
                             .then(() => toast({ title: 'Product deleted' }))

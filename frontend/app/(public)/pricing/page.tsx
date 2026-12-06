@@ -57,7 +57,7 @@ export default function PricingPage() {
   };
 
   return (
-    <div className="container pt-24 pb-12 md:pb-24">
+    <div className="container pt-6 pb-12 md:pb-24">
       <div className="mx-auto max-w-4xl text-center">
         <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">Pricing Plans</h1>
         <p className="mt-4 text-lg text-muted-foreground">
@@ -90,7 +90,7 @@ export default function PricingPage() {
               Annual
               <Badge
                 variant="outline"
-                className="ml-2 bg-success-subtle text-success hover:bg-success-subtle hover:text-success"
+                className="ml-2 bg-success-subtle text-success-strong hover:bg-success-subtle hover:text-success-strong"
               >
                 Save 20%
               </Badge>
@@ -113,19 +113,19 @@ export default function PricingPage() {
                 <CardContent className="flex-1">
                   <ul className="space-y-3">
                     <li className="flex items-start">
-                      <CheckCircle className="h-5 w-5 text-success shrink-0 mr-2" />
+                      <CheckCircle className="h-5 w-5 text-success-strong shrink-0 mr-2" />
                       <span>Unlimited submissions</span>
                     </li>
                     <li className="flex items-start">
-                      <CheckCircle className="h-5 w-5 text-success shrink-0 mr-2" />
+                      <CheckCircle className="h-5 w-5 text-success-strong shrink-0 mr-2" />
                       <span>AI-powered screening</span>
                     </li>
                     <li className="flex items-start">
-                      <CheckCircle className="h-5 w-5 text-success shrink-0 mr-2" />
+                      <CheckCircle className="h-5 w-5 text-success-strong shrink-0 mr-2" />
                       <span>Basic analytics</span>
                     </li>
                     <li className="flex items-start">
-                      <CheckCircle className="h-5 w-5 text-success shrink-0 mr-2" />
+                      <CheckCircle className="h-5 w-5 text-success-strong shrink-0 mr-2" />
                       <span>Standard revenue share (70/30)</span>
                     </li>
                   </ul>
@@ -155,23 +155,23 @@ export default function PricingPage() {
                 <CardContent className="flex-1">
                   <ul className="space-y-3">
                     <li className="flex items-start">
-                      <CheckCircle className="h-5 w-5 text-success shrink-0 mr-2" />
+                      <CheckCircle className="h-5 w-5 text-success-strong shrink-0 mr-2" />
                       <span>Everything in Free tier</span>
                     </li>
                     <li className="flex items-start">
-                      <CheckCircle className="h-5 w-5 text-success shrink-0 mr-2" />
+                      <CheckCircle className="h-5 w-5 text-success-strong shrink-0 mr-2" />
                       <span>Priority review process</span>
                     </li>
                     <li className="flex items-start">
-                      <CheckCircle className="h-5 w-5 text-success shrink-0 mr-2" />
+                      <CheckCircle className="h-5 w-5 text-success-strong shrink-0 mr-2" />
                       <span>Enhanced revenue share (80/20)</span>
                     </li>
                     <li className="flex items-start">
-                      <CheckCircle className="h-5 w-5 text-success shrink-0 mr-2" />
+                      <CheckCircle className="h-5 w-5 text-success-strong shrink-0 mr-2" />
                       <span>Advanced analytics dashboard</span>
                     </li>
                     <li className="flex items-start">
-                      <CheckCircle className="h-5 w-5 text-success shrink-0 mr-2" />
+                      <CheckCircle className="h-5 w-5 text-success-strong shrink-0 mr-2" />
                       <span>Direct communication with brands</span>
                     </li>
                   </ul>
@@ -209,23 +209,23 @@ export default function PricingPage() {
                 <CardContent className="flex-1">
                   <ul className="space-y-3">
                     <li className="flex items-start">
-                      <CheckCircle className="h-5 w-5 text-success shrink-0 mr-2" />
+                      <CheckCircle className="h-5 w-5 text-success-strong shrink-0 mr-2" />
                       <span>Everything in Premium tier</span>
                     </li>
                     <li className="flex items-start">
-                      <CheckCircle className="h-5 w-5 text-success shrink-0 mr-2" />
+                      <CheckCircle className="h-5 w-5 text-success-strong shrink-0 mr-2" />
                       <span>Highest revenue share (85/15)</span>
                     </li>
                     <li className="flex items-start">
-                      <CheckCircle className="h-5 w-5 text-success shrink-0 mr-2" />
+                      <CheckCircle className="h-5 w-5 text-success-strong shrink-0 mr-2" />
                       <span>Dedicated account manager</span>
                     </li>
                     <li className="flex items-start">
-                      <CheckCircle className="h-5 w-5 text-success shrink-0 mr-2" />
+                      <CheckCircle className="h-5 w-5 text-success-strong shrink-0 mr-2" />
                       <span>Featured artist promotion</span>
                     </li>
                     <li className="flex items-start">
-                      <CheckCircle className="h-5 w-5 text-success shrink-0 mr-2" />
+                      <CheckCircle className="h-5 w-5 text-success-strong shrink-0 mr-2" />
                       <span>Early access to brand partnerships</span>
                     </li>
                   </ul>
@@ -266,23 +266,23 @@ export default function PricingPage() {
                 <CardContent className="flex-1">
                   <ul className="space-y-3">
                     <li className="flex items-start">
-                      <CheckCircle className="h-5 w-5 text-success shrink-0 mr-2" />
+                      <CheckCircle className="h-5 w-5 text-success-strong shrink-0 mr-2" />
                       <span>No upfront cost</span>
                     </li>
                     <li className="flex items-start">
-                      <CheckCircle className="h-5 w-5 text-success shrink-0 mr-2" />
+                      <CheckCircle className="h-5 w-5 text-success-strong shrink-0 mr-2" />
                       <span>Revenue share model (70/30)</span>
                     </li>
                     <li className="flex items-start">
-                      <CheckCircle className="h-5 w-5 text-success shrink-0 mr-2" />
+                      <CheckCircle className="h-5 w-5 text-success-strong shrink-0 mr-2" />
                       <span>Basic IP protection tools</span>
                     </li>
                     <li className="flex items-start">
-                      <CheckCircle className="h-5 w-5 text-success shrink-0 mr-2" />
+                      <CheckCircle className="h-5 w-5 text-success-strong shrink-0 mr-2" />
                       <span>Standard approval workflow</span>
                     </li>
                     <li className="flex items-start">
-                      <CheckCircle className="h-5 w-5 text-success shrink-0 mr-2" />
+                      <CheckCircle className="h-5 w-5 text-success-strong shrink-0 mr-2" />
                       <span>Basic analytics dashboard</span>
                     </li>
                   </ul>
@@ -312,23 +312,23 @@ export default function PricingPage() {
                 <CardContent className="flex-1">
                   <ul className="space-y-3">
                     <li className="flex items-start">
-                      <CheckCircle className="h-5 w-5 text-success shrink-0 mr-2" />
+                      <CheckCircle className="h-5 w-5 text-success-strong shrink-0 mr-2" />
                       <span>Lower revenue share (80/20)</span>
                     </li>
                     <li className="flex items-start">
-                      <CheckCircle className="h-5 w-5 text-success shrink-0 mr-2" />
+                      <CheckCircle className="h-5 w-5 text-success-strong shrink-0 mr-2" />
                       <span>Advanced IP protection tools</span>
                     </li>
                     <li className="flex items-start">
-                      <CheckCircle className="h-5 w-5 text-success shrink-0 mr-2" />
+                      <CheckCircle className="h-5 w-5 text-success-strong shrink-0 mr-2" />
                       <span>Custom brand guidelines integration</span>
                     </li>
                     <li className="flex items-start">
-                      <CheckCircle className="h-5 w-5 text-success shrink-0 mr-2" />
+                      <CheckCircle className="h-5 w-5 text-success-strong shrink-0 mr-2" />
                       <span>Priority approval workflow</span>
                     </li>
                     <li className="flex items-start">
-                      <CheckCircle className="h-5 w-5 text-success shrink-0 mr-2" />
+                      <CheckCircle className="h-5 w-5 text-success-strong shrink-0 mr-2" />
                       <span>Comprehensive analytics</span>
                     </li>
                   </ul>
@@ -366,23 +366,23 @@ export default function PricingPage() {
                 <CardContent className="flex-1">
                   <ul className="space-y-3">
                     <li className="flex items-start">
-                      <CheckCircle className="h-5 w-5 text-success shrink-0 mr-2" />
+                      <CheckCircle className="h-5 w-5 text-success-strong shrink-0 mr-2" />
                       <span>Everything in Brand tier</span>
                     </li>
                     <li className="flex items-start">
-                      <CheckCircle className="h-5 w-5 text-success shrink-0 mr-2" />
+                      <CheckCircle className="h-5 w-5 text-success-strong shrink-0 mr-2" />
                       <span>Lowest revenue share rates</span>
                     </li>
                     <li className="flex items-start">
-                      <CheckCircle className="h-5 w-5 text-success shrink-0 mr-2" />
+                      <CheckCircle className="h-5 w-5 text-success-strong shrink-0 mr-2" />
                       <span>Dedicated account manager</span>
                     </li>
                     <li className="flex items-start">
-                      <CheckCircle className="h-5 w-5 text-success shrink-0 mr-2" />
+                      <CheckCircle className="h-5 w-5 text-success-strong shrink-0 mr-2" />
                       <span>API access for integration</span>
                     </li>
                     <li className="flex items-start">
-                      <CheckCircle className="h-5 w-5 text-success shrink-0 mr-2" />
+                      <CheckCircle className="h-5 w-5 text-success-strong shrink-0 mr-2" />
                       <span>Custom reporting and analytics</span>
                     </li>
                   </ul>

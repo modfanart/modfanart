@@ -76,7 +76,7 @@ function CopyableField({ label, value }: { label: string; value: string }) {
         </Button>
       </div>
       {copyState === 'failed' && (
-        <p className="text-xs text-destructive">
+        <p className="text-xs text-destructive-strong">
           Copy is not available here. Select the text above to copy it.
         </p>
       )}

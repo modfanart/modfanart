@@ -12,12 +12,13 @@ const badgeVariants = cva(
         secondary:
           'border-transparent bg-secondary text-secondary-foreground hover:bg-secondary/80',
         destructive:
-          'border-transparent bg-destructive text-destructive-foreground hover:bg-destructive/80',
+          'border-transparent bg-destructive-strong text-destructive-foreground hover:bg-destructive-strong/80',
         outline: 'text-foreground',
-        success: 'border-transparent bg-success-subtle text-success',
+        success: 'border-transparent bg-success-subtle text-success-strong',
         warning: 'border-transparent bg-warning-subtle text-warning-strong',
         info: 'border-transparent bg-info-subtle text-info',
-        brand: 'border-transparent bg-primary-subtle text-primary',
+        // text-primary on primary-subtle is 3.96:1; accent-foreground is 7.3:1
+        brand: 'border-transparent bg-primary-subtle text-accent-foreground',
       },
     },
     defaultVariants: {

@@ -17,7 +17,6 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { toast } from '@/components/ui/use-toast';
-import { Toaster } from '@/components/ui/toaster';
 
 export default function ContactPageClient() {
   const [formState, setFormState] = useState({
@@ -150,7 +149,6 @@ export default function ContactPageClient() {
           </Card>
         </div>
       </div>
-      <Toaster />
     </div>
   );
 }

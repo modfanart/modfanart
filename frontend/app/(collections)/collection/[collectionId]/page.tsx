@@ -28,7 +28,15 @@ import {
   CollectionRow,
   CollectionItemRow,
 } from '@/services/api/collectionApi';
-import { toast } from 'sonner';
+import { toast as showToast } from '@/components/ui/use-toast';
+import { useConfirm } from '@/components/ui/confirm-dialog';
+
+// Was sonner, whose <Toaster> is not mounted anywhere, so none of these
+// messages were ever shown. Same call shape as before:
+const toast = {
+  success: (title: string) => showToast({ title }),
+  error: (title: string) => showToast({ title, variant: 'destructive' }),
+};
 
 // For demo – replace with real auth (e.g. from useSession, context, or cookies)
 const CURRENT_USER_ID = 'user-uuid-from-auth'; // ← TODO: replace with actual user ID
@@ -41,6 +49,7 @@ type Props = {
 };
 
 export default function CollectionDetailPage({ params }: Props) {
+  const confirm = useConfirm();
   // Await params (safe even in client component – Next.js resolves it before render)
   // We use a state + effect pattern since we can't await top-level in client component
   const [collectionId, setCollectionId] = useState<string | null>(null);
@@ -103,7 +112,14 @@ export default function CollectionDetailPage({ params }: Props) {
 
   const handleRemoveArtwork = async (artworkId: string) => {
     if (!collection) return;
-    if (!confirm('Remove this artwork from the collection?')) return;
+    if (
+      !(await confirm({
+        title: 'Remove this artwork from the collection?',
+        confirmLabel: 'Remove',
+        destructive: true,
+      }))
+    )
+      return;
     try {
       await removeArtwork({ collectionId: collection.id, artworkId }).unwrap();
       toast.success('Artwork removed');
@@ -201,7 +217,7 @@ export default function CollectionDetailPage({ params }: Props) {
             <div className="flex items-center gap-3 mt-4 sm:mt-0">
               {isOwner && (
                 <>
-                  <Button
+                  <Button aria-label="Toggle public or private"
                     variant="outline"
                     size="icon"
                     className="bg-background/10 backdrop-blur-sm border-white/20 text-white hover:bg-background/20"
@@ -209,7 +225,7 @@ export default function CollectionDetailPage({ params }: Props) {
                   >
                     <VisibilityIcon className="h-5 w-5" />
                   </Button>
-                  <Button
+                  <Button aria-label="Edit collection"
                     variant="outline"
                     size="icon"
                     className="bg-background/10 backdrop-blur-sm border-white/20 text-white hover:bg-background/20"
@@ -218,7 +234,7 @@ export default function CollectionDetailPage({ params }: Props) {
                   </Button>
                 </>
               )}
-              <Button
+              <Button aria-label="Share collection"
                 variant="outline"
                 size="icon"
                 className="bg-background/10 backdrop-blur-sm border-white/20 text-white hover:bg-background/20"
@@ -226,7 +242,7 @@ export default function CollectionDetailPage({ params }: Props) {
                 <Share2 className="h-5 w-5" />
               </Button>
               {isOwner && (
-                <Button
+                <Button aria-label="More actions"
                   variant="outline"
                   size="icon"
                   className="bg-background/10 backdrop-blur-sm border-white/20 text-white hover:bg-background/20"
@@ -346,9 +362,9 @@ function ArtworkCard({
           className="w-full h-auto aspect-[3/4] object-cover transition-transform duration-500 group-hover:scale-105"
         />
 
-        <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/30 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/30 to-transparent opacity-100 md:opacity-0 md:group-hover:opacity-100 focus-within:opacity-100 transition-opacity duration-300" />
 
-        <div className="absolute inset-0 p-5 flex flex-col justify-end opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+        <div className="absolute inset-0 p-5 flex flex-col justify-end opacity-100 md:opacity-0 md:group-hover:opacity-100 focus-within:opacity-100 transition-opacity duration-300">
           <h3 className="text-white font-semibold text-lg leading-tight line-clamp-2 mb-1">
             {artwork.title}
           </h3>
@@ -356,10 +372,10 @@ function ArtworkCard({
         </div>
 
         {isOwner && (
-          <Button
+          <Button aria-label="Remove from collection"
             variant="ghost"
             size="icon"
-            className="absolute top-3 right-3 bg-black/50 hover:bg-black/70 text-white backdrop-blur-md opacity-0 group-hover:opacity-100 transition-opacity duration-300"
+            className="absolute top-3 right-3 bg-black/50 hover:bg-black/70 text-white backdrop-blur-md opacity-100 md:opacity-0 md:group-hover:opacity-100 focus-within:opacity-100 transition-opacity duration-300"
             onClick={onRemove}
           >
             <Trash2 className="h-5 w-5" />
@@ -377,7 +393,7 @@ function CollectionSkeleton() {
   return (
     <div className="min-h-screen bg-muted/50">
       {/* Hero skeleton */}
-      <div className="h-80 bg-gradient-to-r from-gray-200 via-gray-300 to-gray-200 animate-pulse" />
+      <div className="h-80 bg-muted animate-pulse" />
 
       <div className="container mx-auto px-4 py-12">
         <div className="flex flex-col md:flex-row justify-between mb-12 gap-6">

@@ -1,3 +1,4 @@
+import { artistHref } from '@/lib/links';
 import {
   LayoutDashboard,
   Upload,
@@ -20,7 +21,14 @@ import {
 
 import { LucideIcon } from 'lucide-react';
 
-type Role = 'artist' | 'brand_manager' | 'brand_owner' | 'judge' | 'seller';
+type Role =
+  | 'artist'
+  | 'brand_manager'
+  | 'brand_owner'
+  | 'brand_editor'
+  | 'brand_member'
+  | 'judge'
+  | 'seller';
 type NavItem = {
   name: string;
   href: string;
@@ -49,19 +57,25 @@ export const sidebarConfig: Record<Role, NavBuilder> = {
     { name: 'My Artworks', href: `${base}/artworks`, icon: Palette },
     { name: 'Opportunities', href: `${base}/opportunities`, icon: Briefcase },
     { name: 'Licensing & Earnings', href: `${base}/licensing`, icon: Wallet },
-    { name: 'Portfolio', href: `/u/${username}`, icon: Image },
+    { name: 'Portfolio', href: artistHref(username), icon: Image },
     { name: 'Store', href: `${base}/store`, icon: ShoppingBag },
     { name: 'Analytics', href: `${base}/analytics`, icon: BarChart3 },
   ],
+  // For sellers /dashboard *is* the store overview, so the old separate
+  // "Store" item opened the same screen under a second name. Payouts had no
+  // entry at all.
   seller: (base, username) => [
     { name: 'Overview', href: `${base}`, icon: LayoutDashboard },
-    { name: 'Store', href: `${base}/store`, icon: Store },
     { name: 'Products', href: `${base}/store/products`, icon: ShoppingBag },
     { name: 'Orders', href: `${base}/store/orders`, icon: ClipboardList },
-    { name: 'Profile', href: `/u/${username}`, icon: Users },
+    { name: 'Payouts', href: `${base}/store/payouts`, icon: Wallet },
+    { name: 'Profile', href: artistHref(username), icon: Users },
   ],
   brand_manager: brandNavItems,
   brand_owner: brandNavItems,
+  // Editors/members had no entry, so their sidebar was empty.
+  brand_editor: brandNavItems,
+  brand_member: brandNavItems,
 
   judge: (base) => [
     { name: 'Overview', href: `${base}`, icon: LayoutDashboard },

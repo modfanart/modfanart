@@ -46,6 +46,7 @@ import {
 } from '@/services/api/marketplaceApi';
 import { FULFILLMENT_LABEL, MERCH_STATUS, PRODUCT_TYPES, titleCase } from '@/lib/marketplace/format';
 import type { SellerContext } from './seller-shell';
+import { useConfirm } from '@/components/ui/confirm-dialog';
 
 const NONE = 'none';
 const toCents = (v: string) => Math.round(parseFloat(v) * 100);
@@ -233,7 +234,7 @@ export function ProductEditor({ id, ctx }: { id: string; ctx: SellerContext }) {
     toast({ title: 'Action failed', description: getApiErrorMessage(err), variant: 'destructive' });
 
   if (isLoading) return <p className="text-muted-foreground">Loading product…</p>;
-  if (isError || !product) return <p className="text-destructive">Product not found.</p>;
+  if (isError || !product) return <p className="text-destructive-strong">Product not found.</p>;
 
   const values = draft ?? { title: product.title, description: product.description ?? '' };
   const variants = product.variants ?? [];
@@ -576,6 +577,7 @@ function VariantRow({
   tracksStock: boolean;
 }) {
   const { toast } = useToast();
+  const confirm = useConfirm();
   const [update, { isLoading }] = useUpdateMerchVariantMutation();
   const [remove] = useDeleteMerchVariantMutation();
 
@@ -635,10 +637,10 @@ function VariantRow({
           <Button
             size="icon"
             variant="ghost"
-            className="text-destructive"
+            className="text-destructive-strong"
             aria-label={`Delete ${variant.sku}`}
-            onClick={() => {
-              if (!window.confirm(`Delete variant ${variant.sku}?`)) return;
+            onClick={async () => {
+              if (!(await confirm({ title: `Delete variant ${variant.sku}?`, destructive: true }))) return;
               remove({ productId, variantId: variant.id }).unwrap().catch(fail);
             }}
           >

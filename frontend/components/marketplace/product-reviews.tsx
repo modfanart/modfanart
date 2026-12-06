@@ -1,4 +1,5 @@
 'use client';
+import { settingsHref } from '@/lib/settings-url';
 
 import { Star } from 'lucide-react';
 
@@ -118,7 +119,7 @@ export function ProductReviews({
 
       <p className="text-xs text-muted-foreground">
         Only customers with a completed order can leave a review — find it in{' '}
-        <a href="/marketplace/orders" className="underline">
+        <a href={settingsHref('orders')} className="underline">
           your orders
         </a>
         .

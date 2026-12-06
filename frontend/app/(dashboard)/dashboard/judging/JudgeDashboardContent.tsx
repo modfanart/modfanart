@@ -20,7 +20,7 @@ import { Trophy, Calendar, Clock, Award, Eye, ArrowRight, ShieldCheck } from 'lu
 import Link from 'next/link';
 import { useDashboardParams } from '@/hooks/use-dashboard-params';
 import { format } from 'date-fns';
-import { contestHref } from '@/lib/links';
+import { artistHref, contestHref } from '@/lib/links';
 
 export default function JudgeDashboardContent() {
   const { user, loading: authLoading } = useAuth();
@@ -122,7 +122,7 @@ export default function JudgeDashboardContent() {
             renders a missing user. Nothing to link to without it. */}
         {user.username && (
           <Button asChild variant="outline">
-            <Link href={`/u/${user.username}`}>View My Profile</Link>
+            <Link href={artistHref(user.username)}>View My Profile</Link>
           </Button>
         )}
       </div>
@@ -250,7 +250,7 @@ export default function JudgeDashboardContent() {
                           </Link>
                         </Button>
 
-                        <Button asChild variant="outline" size="icon">
+                        <Button aria-label="View contest" asChild variant="outline" size="icon">
                           <Link href={contestHref(contest)}>
                             <Eye className="h-4 w-4" />
                           </Link>

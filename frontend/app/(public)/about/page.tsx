@@ -70,14 +70,14 @@ export default function AboutPage() {
             PATHWAYS
           </h1>
 
-          <p className="mt-8 text-sm text-gray-300 max-w-2xl leading-relaxed">
+          <p className="mt-8 text-sm text-inverse-muted max-w-2xl leading-relaxed">
             Fan art has always been part of culture. It's how people show connection, loyalty, and
             creativity around the things they love.
             <br />
             But for a long time, there was no clear place for that creativity to go. Artists were
             created in legal gray areas.
           </p>
-          <p className="mt-4 text-sm text-gray-300 max-w-xl leading-relaxed">
+          <p className="mt-4 text-sm text-inverse-muted max-w-xl leading-relaxed">
             Brands were forced to choose between ignoring it or shutting it down.
             <br />
             And both sides were missing real opportunities because the system wasn't built for
@@ -94,7 +94,7 @@ export default function AboutPage() {
           {/* Title */}
           <div className="flex items-center justify-center gap-3 mb-8">
             <div className="w-10 h-10 rounded-full flex items-center justify-center shrink-0">
-              <img src={award1.src} alt="Info" className="w-10 h-10" />
+              <img loading="lazy" decoding="async" src={award1.src} alt="" aria-hidden="true" className="w-10 h-10" />
             </div>
             <h2 className="text-4xl md:text-5xl font-black tracking-tight">WHY MOD WAS CREATED</h2>
           </div>
@@ -102,8 +102,8 @@ export default function AboutPage() {
           {/* Split card */}
           <div className="flex flex-col md:flex-row rounded-3xl overflow-hidden shadow-lg">
             {/* Left — dark text */}
-            <div className="flex-1 bg-[#111] text-white p-10">
-              <p className="text-sm text-gray-300 leading-relaxed">
+            <div className="flex-1 bg-inverse text-white p-10">
+              <p className="text-sm text-inverse-muted leading-relaxed">
                 MOD began in 2020 as a merchandise solution for artists and creators.
                 <br />
                 But something quickly became clear.
@@ -111,12 +111,12 @@ export default function AboutPage() {
                 Fans were already creating incredible work inspired by shows, games, music, and
                 brands.
               </p>
-              <p className="mt-5 text-sm text-gray-300 leading-relaxed">
+              <p className="mt-5 text-sm text-inverse-muted leading-relaxed">
                 The talent was there.
                 <br />
                 The demand was there.
               </p>
-              <p className="mt-5 text-sm text-gray-300 leading-relaxed">
+              <p className="mt-5 text-sm text-inverse-muted leading-relaxed">
                 What was missing was structure.
                 <br />
                 There was no simple, legal way for fan art to move from inspiration to official
@@ -235,7 +235,7 @@ export default function AboutPage() {
               {/* Left column */}
               <div className="flex flex-col gap-3 mt-8">
                 <div className="w-[160px] h-[160px] bg-primary-subtle rounded-2xl flex items-center justify-center">
-                  <img src={license1.src} alt="Info" className="w-16 h-16" />
+                  <img loading="lazy" decoding="async" src={license1.src} alt="" aria-hidden="true" className="w-16 h-16" />
                 </div>
                 <div className="relative w-[160px] h-[160px] rounded-2xl overflow-hidden bg-muted">
                   <SafeImage
@@ -258,7 +258,7 @@ export default function AboutPage() {
                   />
                 </div>
                 <div className="w-[160px] h-[160px] bg-primary-subtle rounded-2xl flex items-center justify-center">
-                  <img src={palette2.src} alt="Info" className="w-16 h-16" />
+                  <img loading="lazy" decoding="async" src={palette2.src} alt="" aria-hidden="true" className="w-16 h-16" />
                 </div>
               </div>
             </div>
@@ -289,14 +289,14 @@ export default function AboutPage() {
                 <br />
                 WORKING TOWARD
               </h2>
-              <p className="mt-6 text-sm text-gray-300 max-w-xl leading-relaxed">
+              <p className="mt-6 text-sm text-inverse-muted max-w-xl leading-relaxed">
                 We see a future where fan licensing isn't an exception, it's standard.
                 <br />
                 Where brands don't see fan art as a risk, but as a resource.
                 <br />
                 Where artists can build careers through licensed fandom work.
               </p>
-              <p className="mt-4 text-sm text-gray-300 max-w-xl leading-relaxed">
+              <p className="mt-4 text-sm text-inverse-muted max-w-xl leading-relaxed">
                 And where official collaboration replaces legal gray zones.
                 <br />
                 Our goal is to make fan licensing a recognized industry standard, one campaign, one

@@ -15,7 +15,9 @@ export default async function SubmissionPage({ params }: SubmissionPageProps) {
   const { id } = await params;
 
   if (id === 'new') {
-    redirect(`/dashboard/submissions/new`);
+    // Was redirect('/dashboard/submissions/new') - this same route, so it
+    // looped until the browser gave up (ERR_TOO_MANY_REDIRECTS).
+    redirect(`/dashboard/artworks/new`);
     return null;
   }
 

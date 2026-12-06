@@ -39,7 +39,10 @@ export const SECTION_ROLES: Record<string, DashboardRole[]> = {
   profile: ['brand'],
   settings: ['brand'],
   storefront: ['brand'],
-  submissions: ['brand'],
+  // Brands: incoming entries inbox. Artists: /dashboard/submissions/<artworkId>
+  // is their artwork manager (linked from the artwork page's "Manage"), which
+  // the guard used to bounce back to /dashboard.
+  submissions: ['artist', 'brand'],
 };
 
 export function canOpenDashboardPath(pathname: string, roleName?: string | null): boolean {

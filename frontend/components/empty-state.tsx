@@ -1,5 +1,4 @@
-import { PlusCircle } from 'lucide-react';
-import Image from 'next/image';
+import { Inbox, PlusCircle } from 'lucide-react';
 import Link from 'next/link';
 
 import { Button } from '@/components/ui/button';
@@ -12,6 +11,7 @@ interface EmptyStateProps {
   actionLabel?: string;
   actionLink?: string;
   icon?: React.ReactNode;
+  /** @deprecated no longer renders anything; kept so old call sites compile. */
   showImage?: boolean;
 }
 
@@ -26,33 +26,25 @@ export function EmptyState({
   actionLabel = 'Create New',
   actionLink,
   icon,
-  showImage = true,
 }: EmptyStateProps) {
   return (
     <div className="flex flex-col items-center justify-center py-12 text-center">
-      {showImage && (
-        <div className="mb-6 relative w-40 h-40">
-          <Image
-            src="/placeholder.svg?height=160&width=160&text=No+Content"
-            alt="No content"
-            fill
-            className="opacity-50"
-          />
-        </div>
-      )}
-
-      {icon && <div className="mb-6 text-muted-foreground">{icon}</div>}
+      {/* The picture used to be a grey placeholder.svg, which read as a broken
+          image. Now a brand-tinted icon (Inbox unless one is passed). */}
+      <div className="mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-primary-subtle text-accent-foreground [&_svg]:h-7 [&_svg]:w-7">
+        {icon ?? <Inbox aria-hidden="true" />}
+      </div>
 
       <h3 className="text-xl font-semibold mb-2">{title}</h3>
       <p className="text-muted-foreground max-w-md mb-6">{description}</p>
 
       {actionLink && (
-        <Link href={actionLink}>
-          <Button className="bg-primary hover:bg-primary-hover">
-            <PlusCircle className="mr-2 h-4 w-4" />
+        <Button asChild className="bg-primary hover:bg-primary-hover">
+          <Link href={actionLink}>
+            <PlusCircle className="mr-2 h-4 w-4" aria-hidden="true" />
             {actionLabel}
-          </Button>
-        </Link>
+          </Link>
+        </Button>
       )}
     </div>
   );

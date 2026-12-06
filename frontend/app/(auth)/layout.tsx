@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import Image from 'next/image';
+import { Logo } from '@/components/brand/logo';
 
 export default function AuthLayout({ children }: { children: ReactNode }) {
   return (
@@ -21,13 +22,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
         <div className="w-full max-w-md">
           {/* Mobile logo - only visible on small screens */}
           <div className="flex md:hidden justify-center mb-8">
-            <Image
-              src="/mod-logo-dark.png"
-              alt="MOD Logo"
-              width={150}
-              height={60}
-              className="h-auto w-36"
-            />
+            <Logo className="h-9 w-auto" />
           </div>
           {children}
         </div>

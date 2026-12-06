@@ -39,7 +39,7 @@ export function OpportunityEntry({ entry, onUpdateStatus, onDelete }: Opportunit
   const getStatusBadge = (status: string) => {
     switch (status) {
       case 'approved':
-        return <Badge className="bg-success">Approved</Badge>;
+        return <Badge className="bg-success-strong">Approved</Badge>;
       case 'rejected':
         return <Badge variant="destructive">Rejected</Badge>;
       case 'pending':
@@ -77,11 +77,11 @@ export function OpportunityEntry({ entry, onUpdateStatus, onDelete }: Opportunit
                 View
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => onUpdateStatus(entry.id, 'approved')}>
-                <Check className="mr-2 h-4 w-4 text-success" />
+                <Check className="mr-2 h-4 w-4 text-success-strong" />
                 Approve
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => onUpdateStatus(entry.id, 'rejected')}>
-                <X className="mr-2 h-4 w-4 text-destructive" />
+                <X className="mr-2 h-4 w-4 text-destructive-strong" />
                 Reject
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => onDelete(entry.id)}>
@@ -105,7 +105,7 @@ export function OpportunityEntry({ entry, onUpdateStatus, onDelete }: Opportunit
 
           <div className="grid gap-4 py-4">
             <div className="flex justify-center">
-              <img
+              <img loading="lazy" decoding="async"
                 src={entry.imageUrl || '/placeholder.svg'}
                 alt={entry.title}
                 className="max-h-[300px] object-contain rounded-md"

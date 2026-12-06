@@ -30,6 +30,8 @@ import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { toast } from '@/components/ui/use-toast';
+import { PageLoader } from '@/components/ui/page-loader';
 
 /* Status Helper */
 const getStatusBadge = (status: string = 'unknown') => {
@@ -38,7 +40,7 @@ const getStatusBadge = (status: string = 'unknown') => {
   switch (s) {
     case 'live':
     case 'published':
-      return { label: 'Live', className: 'bg-success' };
+      return { label: 'Live', className: 'bg-success-strong' };
 
     case 'judging':
       return { label: 'Judging', className: 'bg-info' };
@@ -121,13 +123,13 @@ export default function JudgeOpportunitiesPage() {
   const copyLink = async () => {
     if (judgingLink) {
       await navigator.clipboard.writeText(judgingLink);
-      alert('Copied!');
+      toast({ title: 'Judging link copied' });
     }
   };
 
   /* Loading */
   if (isLoading) {
-    return <div className="text-center py-12">Loading...</div>;
+    return <PageLoader variant="cards" label="Loading contests" />;
   }
 
   /* Error */
@@ -249,9 +251,14 @@ function Grid({ children }: any) {
 /* Empty */
 function EmptyState({ text }: { text: string }) {
   return (
-    <div className="text-center py-16 border rounded-xl">
-      <Trophy className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
+    <div className="text-center py-16 px-6 border rounded-xl">
+      <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-primary-subtle">
+        <Trophy className="h-7 w-7 text-accent-foreground" aria-hidden="true" />
+      </div>
       <p className="text-lg font-medium">{text}</p>
+      <p className="mt-1 text-sm text-muted-foreground">
+        When a brand invites you to judge a contest, it will appear here.
+      </p>
     </div>
   );
 }

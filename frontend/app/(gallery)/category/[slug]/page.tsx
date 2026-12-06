@@ -2,6 +2,7 @@
 
 import { useParams } from 'next/navigation';
 import { useGetCategoryBySlugQuery } from '@/services/api/categoriesApi';
+import { PageLoader } from '@/components/ui/page-loader';
 
 export default function CategoryPage() {
   const params = useParams<{ slug: string }>();
@@ -15,7 +16,7 @@ export default function CategoryPage() {
     skip: !slug,
   });
 
-  if (isLoading) return <div>Loading...</div>;
+  if (isLoading) return <PageLoader variant="cards" label="Loading category" />;
   if (!slug) return <div>Invalid category URL</div>;
   if (!data) return <div>Category not found</div>;
 

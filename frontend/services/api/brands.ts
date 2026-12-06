@@ -26,6 +26,15 @@ export interface Brand {
   artworks?: BrandArtwork[];
   posts?: BrandPost[];
   managers?: BrandManager[];
+  /** GET /brands/slug/:slug — brand page stats. */
+  stats?: {
+    contests_count: number;
+    open_contests_count: number;
+    prizes_offered_usd: number;
+    licensed_winners_count: number;
+  };
+  /** True when the signed-in user manages this brand. */
+  is_manager?: boolean;
 }
 
 export interface BrandArtwork {
@@ -87,8 +96,12 @@ export const brandApi = createApi({
   baseQuery: fetchBaseQuery({
     baseUrl: `${API_BASE_URL}/brands`,
     credentials: 'include',
-    prepareHeaders: (headers) => {
-      const token = localStorage.getItem('accessToken') || localStorage.getItem('token');
+    // The session token lives in the Redux auth slice (set on login and by
+    // Providers.tsx). This read localStorage, which nothing writes, so every
+    // signed-in brand call (follow, brand settings, posts) went out without a
+    // token and the API rejected it.
+    prepareHeaders: (headers, { getState }) => {
+      const token = (getState() as any)?.auth?.accessToken;
       if (token) headers.set('Authorization', `Bearer ${token}`);
       return headers;
     },
@@ -179,6 +192,9 @@ export const brandApi = createApi({
     checkIfFollowing: builder.query<boolean, string>({
       query: (id) => `/${id}/is-following`,
       transformResponse: (r: { isFollowing: boolean }) => r.isFollowing,
+      // Without this tag, follow/unfollow (which invalidate Brand:id) never
+      // refreshed the answer, so the button stayed on "Follow".
+      providesTags: (_, __, id) => [{ type: 'Brand', id }],
     }),
 
     /* =========================

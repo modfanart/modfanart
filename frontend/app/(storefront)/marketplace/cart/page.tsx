@@ -46,7 +46,7 @@ function CartContent() {
   }
 
   if (isError) {
-    return <p className="text-destructive">We couldn&apos;t load your cart. Please refresh.</p>;
+    return <p className="text-destructive-strong">We couldn&apos;t load your cart. Please refresh.</p>;
   }
 
   if (!items.length) {
@@ -116,7 +116,7 @@ function CartContent() {
                     <div className="flex items-center justify-between">
                       {item.item_type === 'merch_variant' ? (
                         <div className="flex items-center">
-                          <Button
+                          <Button aria-label="Decrease quantity"
                             variant="outline"
                             size="icon"
                             className="h-8 w-8 rounded-r-none"
@@ -133,7 +133,7 @@ function CartContent() {
                           <div className="flex h-8 w-12 items-center justify-center border-y text-sm">
                             {item.quantity}
                           </div>
-                          <Button
+                          <Button aria-label="Increase quantity"
                             variant="outline"
                             size="icon"
                             className="h-8 w-8 rounded-l-none"
@@ -213,7 +213,7 @@ function CartContent() {
           )}
 
           {problems.length > 0 && (
-            <p role="alert" className="text-sm text-destructive">
+            <p role="alert" className="text-sm text-destructive-strong">
               Remove or fix the unavailable items to continue.
             </p>
           )}

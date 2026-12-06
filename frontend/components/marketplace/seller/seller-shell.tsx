@@ -3,12 +3,13 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Clock, Store, XCircle } from 'lucide-react';
+import { Clock, Lock, Store, XCircle } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/components/ui/use-toast';
 import { StatusBadge } from '@/components/marketplace/status-badge';
 import { useActiveBrand } from '@/hooks/use-active-brand';
@@ -19,7 +20,7 @@ import {
   useGetMySellerProfileQuery,
 } from '@/services/api/marketplaceApi';
 import { SELLER_STATUS } from '@/lib/marketplace/format';
-import { isBrandRole } from '@/lib/marketplace/roles';
+import { canManageBrandStore, isBrandRole } from '@/lib/marketplace/roles';
 import { cn } from '@/lib/utils';
 
 export interface SellerContext {
@@ -79,7 +80,10 @@ export function SellerShell({
       <nav className="flex gap-1 overflow-x-auto border-b" aria-label="Store sections">
         {TABS.map((t) => {
           const href = `${storeBase}${t.path}`;
-          const active = t.path === '' ? pathname === href : pathname.startsWith(href);
+          // Sellers' store overview is also rendered at /dashboard itself; the
+          // Overview tab was never highlighted there.
+          const active =
+            t.path === '' ? pathname === href || pathname === basePath : pathname.startsWith(href);
 
           return (
             <Link
@@ -99,9 +103,58 @@ export function SellerShell({
         })}
       </nav>
 
-      {brandSeller ? children : <ProfileGate>{children}</ProfileGate>}
+      {brandSeller ? <BrandStoreGate>{children}</BrandStoreGate> : <ProfileGate>{children}</ProfileGate>}
     </div>
   );
+}
+
+// Brand accounts sell as the brand, but the merch API only lets owners and
+// managers do that, and only for a verified brand. Editors/members and
+// brands still in verification used to fall through to the individual
+// seller application, which is the wrong flow for them.
+function BrandStoreGate({ children }: { children: React.ReactNode }) {
+  const { user } = useAuth();
+  const { brand } = useActiveBrand();
+
+  if (!brand) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Clock className="h-5 w-5 text-warning-strong" aria-hidden="true" />
+            Brand verification pending
+          </CardTitle>
+          <CardDescription>
+            The store opens once your brand is verified. You can check the status on your dashboard.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Button asChild variant="outline">
+            <Link href="/dashboard">Check verification status</Link>
+          </Button>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (!canManageBrandStore(user?.role?.name)) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Lock className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
+            Store access is limited to owners and managers
+          </CardTitle>
+          <CardDescription>
+            Ask an owner or manager of {brand.name} to change your role if you need to list
+            products or ship orders.
+          </CardDescription>
+        </CardHeader>
+      </Card>
+    );
+  }
+
+  return <>{children}</>;
 }
 
 function ProfileGate({ children }: { children: React.ReactNode }) {
@@ -111,7 +164,13 @@ function ProfileGate({ children }: { children: React.ReactNode }) {
   const [apply, { isLoading: applying }] = useApplyAsSellerMutation();
   const [name, setName] = useState('');
 
-  if (isLoading) return <p className="text-muted-foreground">Loading your seller profile…</p>;
+  if (isLoading)
+    return (
+      <div className="space-y-4" role="status" aria-label="Loading your seller profile">
+        <Skeleton className="h-24 w-full" />
+        <Skeleton className="h-64 w-full" />
+      </div>
+    );
 
   if (profile?.status === 'approved') return <>{children}</>;
 
@@ -122,7 +181,7 @@ function ProfileGate({ children }: { children: React.ReactNode }) {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            {rejected ? <XCircle className="h-5 w-5 text-destructive" /> : <Clock className="h-5 w-5 text-warning-strong" />}
+            {rejected ? <XCircle className="h-5 w-5 text-destructive-strong" /> : <Clock className="h-5 w-5 text-warning-strong" />}
             Seller application
             <StatusBadge map={SELLER_STATUS} status={profile.status} />
           </CardTitle>

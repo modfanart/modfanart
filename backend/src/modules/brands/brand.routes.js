@@ -3,6 +3,7 @@ const { requirePermission } = require("../../common/middleware/require-admin");
 const router = express.Router();
 
 const brandController = require("./controller/brand.controller");
+const { optionalAuth } = require("../../common/middleware/optional-auth");
 
 const {
   ensureBrandAccessMiddleware,
@@ -22,7 +23,8 @@ router.get("/", brandController.getAllBrands);
 
 router.get("/my", authenticateToken, brandController.getMyBrands);
 
-router.get("/slug/:slug", brandController.getBrandBySlug);
+// optionalAuth: managers see their own drafts/unreviewed work; the public does not.
+router.get("/slug/:slug", optionalAuth, brandController.getBrandBySlug);
 
 // verification requests (brand-side)
 router.post(
@@ -94,7 +96,7 @@ router.delete(
 // POSTS
 // ───────────────────────────────────────────────
 
-router.get("/:brandId/posts", brandController.getBrandPosts);
+router.get("/:brandId/posts", optionalAuth, brandController.getBrandPosts);
 
 router.get("/:brandId/posts/:postId", brandController.getBrandPost);
 

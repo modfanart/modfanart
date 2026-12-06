@@ -69,7 +69,7 @@ export default function BrandOverviewPage() {
   if (!user || !currentManagerId || !managedBrand || brandError || !brand) {
     return (
       <div className="container py-16 text-center">
-        <AlertCircle className="mx-auto h-12 w-12 text-destructive" />
+        <AlertCircle className="mx-auto h-12 w-12 text-destructive-strong" />
         <h2 className="mt-4 text-2xl font-semibold">
           {brandError ? 'Failed to load brand' : 'No brand found'}
         </h2>

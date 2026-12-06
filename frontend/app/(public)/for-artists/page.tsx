@@ -47,14 +47,22 @@ function SafeImage({ src, alt = '', fill = false, className = '', ...rest }: any
 function FaqItem({ question, answer }: { question: string; answer: string }) {
   const [open, setOpen] = useState(false);
   return (
-    <div className="border-b border-border py-5 cursor-pointer" onClick={() => setOpen(!open)}>
-      <div className="flex items-center justify-between">
+    // Was a clickable <div>: not reachable by keyboard, not announced as
+    // expandable. A real button with aria-expanded fixes both.
+    <div className="border-b border-border py-5">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+        className="flex w-full items-center justify-between text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
+      >
         <span className="text-sm font-medium text-foreground">{question}</span>
         <ChevronDown
           size={18}
+          aria-hidden="true"
           className={`text-primary transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
         />
-      </div>
+      </button>
       {open && <p className="mt-3 text-sm text-muted-foreground leading-relaxed">{answer}</p>}
     </div>
   );
@@ -63,7 +71,7 @@ function FaqItem({ question, answer }: { question: string; answer: string }) {
 // ── Artist Card ────────────────────────────────────────────────────────────────
 function ArtistCard({ src, name, brand }: { src: string; name: string; brand: string }) {
   return (
-    <div className="bg-[#111] rounded-2xl overflow-hidden">
+    <div className="bg-inverse rounded-2xl overflow-hidden">
       <div className="relative w-full h-[220px]">
         <SafeImage src={src} alt={name} fill className="object-cover" />
       </div>
@@ -125,14 +133,14 @@ export default function ForArtistsPage() {
             </span>
           </h1>
 
-          <p className="mt-6 text-sm text-gray-300 max-w-2xl leading-relaxed">
+          <p className="mt-6 text-sm text-inverse-muted max-w-2xl leading-relaxed">
             Fan art has always been powerful. Turning it into something official has always been the
             hard part.
             <br />
             MOD Fan Official gives artists a real path to get fan art licensed, approved, and turned
             into official merchandise, without guessing what's allowed or risking takedowns.
           </p>
-          <p className="mt-3 text-sm text-gray-300 max-w-xl leading-relaxed">
+          <p className="mt-3 text-sm text-inverse-muted max-w-xl leading-relaxed">
             This isn't about uploading anything you want.
             <br />
             It's about getting access to real brand opportunities.
@@ -145,11 +153,12 @@ export default function ForArtistsPage() {
             >
               <Upload size={15} /> Submit Your Art
             </Button>
-            <Link href="/signup">
-              <span className="text-sm text-gray-300 underline underline-offset-2 cursor-pointer hover:text-white transition-colors">
+            <Link
+              href="/signup"
+              className="text-sm text-inverse-muted underline underline-offset-2 hover:text-inverse-foreground transition-colors"
+            >
                 Join the Community
-              </span>
-            </Link>
+              </Link>
           </div>
         </div>
       </section>
@@ -191,12 +200,12 @@ export default function ForArtistsPage() {
       {/* ══════════════════════ THE OPPORTUNITY MOD CREATES ══════════════════════ */}
       <section className="bg-background py-6 px-6">
         <div className="max-w-4xl mx-auto">
-          <div className="flex flex-col md:flex-row rounded-3xl overflow-hidden shadow-lg bg-[#F4F4F4] border border-info/30">
+          <div className="flex flex-col md:flex-row rounded-3xl overflow-hidden shadow-lg bg-muted border border-info/30">
             {/* Left text */}
             <div className="flex-1 p-10">
               <div className="flex items-center gap-3 mb-5">
                 <span className="w-10 h-10 rounded-full bg-background flex items-center justify-center mb-4">
-                  <img src={star2.src} alt="Award 1" className="w-6 h-6" />
+                  <img loading="lazy" decoding="async" src={star2.src} alt="" aria-hidden="true" className="w-6 h-6" />
                 </span>
                 <h3 className="text-2xl font-bold leading-tight">
                   The Opportunity
@@ -255,12 +264,12 @@ export default function ForArtistsPage() {
                 body: 'Artists submit fan art tied to active brand campaigns, each with clear rules and creative direction.',
               },
               {
-                icon: <img src={badge5.src} alt="icon" className="w-5 h-5 object-contain" />,
+                icon: <img loading="lazy" decoding="async" src={badge5.src} alt="" aria-hidden="true" className="w-5 h-5 object-contain" />,
                 title: 'Brand Review & Approval',
                 body: 'Submissions are reviewed against brand guidelines. Brands decide what moves forward.',
               },
               {
-                icon: <img src={license1.src} alt="icon" className="w-5 h-5 object-contain" />,
+                icon: <img loading="lazy" decoding="async" src={license1.src} alt="" aria-hidden="true" className="w-5 h-5 object-contain" />,
                 title: 'Get Licensed & Earn',
                 body: 'Approved designs become officially licensed merchandise. Artists earn royalties and receive proper credit for their work.\n\nEvery submission goes through a structured review process designed to highlight standout work and align it with official brand standards.\nWhen selected, your design becomes officially licensed merchandise with real recognition and royalty participation.',
               },
@@ -293,7 +302,7 @@ export default function ForArtistsPage() {
 
           <div className="flex flex-col md:flex-row rounded-3xl overflow-hidden shadow-lg">
             {/* Left — dark */}
-            <div className="flex-1 bg-[#111] text-white p-10 space-y-7">
+            <div className="flex-1 bg-inverse text-white p-10 space-y-7">
               {[
                 {
                   title: 'Royalties',
@@ -399,7 +408,7 @@ export default function ForArtistsPage() {
                 <br />
                 YOUR ART?
               </h2>
-              <p className="mt-5 text-sm text-gray-300 max-w-xl mx-auto">
+              <p className="mt-5 text-sm text-inverse-muted max-w-xl mx-auto">
                 If you've been creating fan art and wondering how to take the next step, this is
                 where it starts.
               </p>
@@ -426,11 +435,12 @@ export default function ForArtistsPage() {
                 >
                   <Upload size={15} /> Submit Your Art
                 </Button>
-                <Link href="/signup">
-                  <span className="text-sm text-gray-300 underline underline-offset-2 cursor-pointer hover:text-white transition-colors">
+                <Link
+                  href="/signup"
+                  className="text-sm text-inverse-muted underline underline-offset-2 hover:text-inverse-foreground transition-colors"
+                >
                     Join the Community
-                  </span>
-                </Link>
+                  </Link>
               </div>
             </div>
           </div>

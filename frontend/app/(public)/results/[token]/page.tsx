@@ -144,7 +144,7 @@ export default function PublicResultsPage() {
                       isPdfUrl(winner.artwork_thumbnail || winner.artwork_file_url) ? (
                         <div className="flex h-full w-full flex-col items-center justify-center gap-1 bg-muted">
                           <FileText className="h-7 w-7 text-muted-foreground" />
-                          <span className="text-[10px] font-medium leading-none text-muted-foreground">
+                          <span className="text-xs font-medium leading-none text-muted-foreground">
                             PDF
                           </span>
                         </div>
@@ -171,7 +171,7 @@ export default function PublicResultsPage() {
                           aria-label="View PDF submission"
                         >
                           <FileText className="h-7 w-7 text-muted-foreground" />
-                          <span className="text-[10px] font-medium leading-none text-muted-foreground">
+                          <span className="text-xs font-medium leading-none text-muted-foreground">
                             PDF
                           </span>
                         </a>

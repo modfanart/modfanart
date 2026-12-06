@@ -1,4 +1,5 @@
 'use client';
+import { artistHref } from '@/lib/links';
 
 import { useState } from 'react';
 import Link from 'next/link';
@@ -73,7 +74,7 @@ export default function ExploreArtistsPage() {
             ) : (
               <div className="grid gap-6 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
                 {artists.map((artist) => (
-                  <Link key={artist.id} href={`/u/${artist.username}`}>
+                  <Link key={artist.id} href={artistHref(artist.username)}>
                     <Card className="rounded-2xl hover:shadow-lg transition-all cursor-pointer">
                       <CardContent className="p-6 text-center space-y-4">
                         <Avatar className="h-16 w-16 mx-auto">

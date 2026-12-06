@@ -45,11 +45,11 @@ function getStatusText(status: SubscriptionInfoProps['status']) {
 function getStatusColor(status: SubscriptionInfoProps['status']) {
   switch (status) {
     case 'active':
-      return 'bg-success';
+      return 'bg-success-strong';
     case 'past_due':
       return 'bg-warning-strong';
     case 'canceled':
-      return 'bg-destructive';
+      return 'bg-destructive-strong';
     default:
       return 'bg-muted-foreground';
   }

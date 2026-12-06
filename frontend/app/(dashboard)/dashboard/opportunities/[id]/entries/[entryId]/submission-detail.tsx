@@ -19,8 +19,8 @@ import {
 
 const STATUS_STYLES: Record<ContestEntry['status'], string> = {
   pending: 'bg-warning-subtle text-warning-strong',
-  approved: 'bg-success-subtle text-success',
-  rejected: 'bg-destructive-subtle text-destructive',
+  approved: 'bg-success-subtle text-success-strong',
+  rejected: 'bg-destructive-subtle text-destructive-strong',
   disqualified: 'bg-muted text-foreground',
   winner: 'bg-info-subtle text-info',
 };
@@ -302,7 +302,7 @@ export default function SubmissionDetail({ contestId, entryId }: Props) {
               </CardHeader>
               <CardContent className="flex gap-2">
                 <Button
-                  className="flex-1 bg-success hover:bg-success/90"
+                  className="flex-1 bg-success-strong hover:bg-success/90"
                   disabled={isUpdating}
                   onClick={() => handleDecision('approved')}
                 >

@@ -131,7 +131,7 @@ export function ContactSalesPage() {
   };
 
   return (
-    <div className="container mx-auto px-4 pt-24 pb-12 md:pb-16">
+    <div className="container mx-auto px-4 pt-6 pb-12 md:pb-16">
       <div className="flex justify-between items-center mb-8 md:mb-12">
         <Link href="/">
           <Button variant="outline" className="flex items-center gap-2">
@@ -518,7 +518,7 @@ export function ContactSalesPage() {
           ) : (
             <Card className="border-none shadow-lg">
               <CardContent className="py-16 text-center">
-                <CheckCircle className="h-20 w-20 text-success mx-auto mb-6" />
+                <CheckCircle className="h-20 w-20 text-success-strong mx-auto mb-6" />
 
                 <h2 className="text-3xl font-bold mb-4">
                   Request Submitted

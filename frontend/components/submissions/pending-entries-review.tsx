@@ -25,10 +25,13 @@ function ContestPendingEntries({
   contestId,
   contestTitle,
   brandSlug,
+  onCount,
 }: {
   contestId: string;
   contestTitle: string;
   brandSlug: string;
+  /** Reports this contest's pending total so the parent can show "all caught up". */
+  onCount?: (contestId: string, pending: number) => void;
 }) {
   // Paged in from the server and accumulated client-side, same as the brand
   // Monitor list. Without this the card took the endpoint's default page of 20
@@ -50,6 +53,10 @@ function ContestPendingEntries({
   useEffect(() => {
     if (typeof data?.total === 'number') setTotalEntries(data.total);
   }, [data]);
+
+  useEffect(() => {
+    if (!isLoading) onCount?.(contestId, totalEntries);
+  }, [contestId, totalEntries, isLoading, onCount]);
 
   // Fold each fetched page into the accumulated list. Dedupe by id so a
   // StrictMode double-invoke or a post-mutation refetch cannot double-append,
@@ -132,7 +139,7 @@ function ContestPendingEntries({
               <div className="flex gap-2">
                 <Button
                   size="sm"
-                  className="flex-1 bg-success hover:bg-success/90"
+                  className="flex-1 bg-success-strong hover:bg-success/90"
                   disabled={isUpdating}
                   onClick={() => handleDecision(entry.id, 'approved')}
                 >
@@ -168,26 +175,57 @@ function ContestPendingEntries({
   );
 }
 
-export function PendingEntriesReview() {
+export function PendingEntriesReview({
+  brandId,
+  title = 'Pending submissions to review',
+}: {
+  /** Limit to one brand (the dashboard's active brand). Defaults to all of the user's brands. */
+  brandId?: string | undefined;
+  title?: string | undefined;
+} = {}) {
   const { user } = useAuth();
   const brands = user?.brands || [];
   const brandIds = brands.map((b) => b.id);
 
-  const { data: contestsData, isLoading: contestsLoading } = useGetContestsQuery(undefined, {
-    skip: brandIds.length === 0,
-  });
+  // Was useGetContestsQuery(undefined): the *public* catalogue (latest 20
+  // public, non-draft contests across every brand) filtered client-side. A
+  // brand's private contests, and anything older than the platform's 20
+  // newest, never showed up here, so their entries could not be reviewed.
+  // Passing brandId makes the API return this brand's own contests.
+  const targetBrandId = brandId ?? brandIds[0];
+  const { data: contestsData, isLoading: contestsLoading } = useGetContestsQuery(
+    { brandId: targetBrandId, limit: 100 },
+    { skip: !targetBrandId }
+  );
 
   // Only contests this manager owns, each paired with the brand slug its detail
-  // link should sit under.
-  const myContests = contestsWithBrandSlug(contestsData?.contests, brands);
+  // link should sit under. Drafts cannot have entries.
+  const myContests = contestsWithBrandSlug(contestsData?.contests, brands).filter(
+    ({ contest }) => contest.status !== 'draft' && contest.status !== 'archived'
+  );
+
+  const [counts, setCounts] = useState<Record<string, number>>({});
+  const reportCount = useCallback((id: string, n: number) => {
+    setCounts((prev) => (prev[id] === n ? prev : { ...prev, [id]: n }));
+  }, []);
+  const reported = myContests.filter(({ contest }) => contest.id in counts);
+  const totalPending = reported.reduce((sum, { contest }) => sum + (counts[contest.id] ?? 0), 0);
+  const allReported = myContests.length > 0 && reported.length === myContests.length;
 
   if (!user || brandIds.length === 0) return null;
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Pending Submissions to Review</CardTitle>
-        <CardDescription>Entries awaiting approval for contests you own.</CardDescription>
+        <CardTitle className="flex items-center gap-2">
+          {title}
+          {totalPending > 0 && (
+            <span className="rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground">
+              {totalPending}
+            </span>
+          )}
+        </CardTitle>
+        <CardDescription>Approve or reject entries without leaving the dashboard.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
         {contestsLoading ? (
@@ -195,16 +233,30 @@ export function PendingEntriesReview() {
             <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
           </div>
         ) : myContests.length === 0 ? (
-          <p className="text-sm text-muted-foreground">You don't own any contests yet.</p>
+          <p className="text-sm text-muted-foreground">
+            No published opportunities yet. Entries will appear here once artists start submitting.
+          </p>
         ) : (
-          myContests.map(({ contest, brandSlug }) => (
-            <ContestPendingEntries
-              key={contest.id}
-              contestId={contest.id}
-              contestTitle={contest.title}
-              brandSlug={brandSlug}
-            />
-          ))
+          <>
+            {myContests.map(({ contest, brandSlug }) => (
+              <ContestPendingEntries
+                key={contest.id}
+                contestId={contest.id}
+                contestTitle={contest.title}
+                brandSlug={brandSlug}
+                onCount={reportCount}
+              />
+            ))}
+            {allReported && totalPending === 0 && (
+              <div className="flex flex-col items-center gap-2 py-6 text-center">
+                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-success-subtle text-success-strong">
+                  <Check className="h-5 w-5" aria-hidden="true" />
+                </span>
+                <p className="font-medium">You&apos;re all caught up</p>
+                <p className="text-sm text-muted-foreground">No entries are waiting for review.</p>
+              </div>
+            )}
+          </>
         )}
       </CardContent>
     </Card>

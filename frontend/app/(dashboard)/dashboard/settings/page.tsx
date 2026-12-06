@@ -265,7 +265,7 @@ export default function BrandSettingsPage() {
                       onChange={(e) => handleFileChange(e, 'logo')}
                     />
                     {logoPreview && (
-                      <Button
+                      <Button aria-label="Remove logo"
                         type="button"
                         variant="destructive"
                         size="icon"
@@ -368,7 +368,7 @@ export default function BrandSettingsPage() {
                 <div
                   className={`px-5 py-2 rounded-full text-sm font-semibold ${
                     status === 'active'
-                      ? 'bg-success-subtle text-success'
+                      ? 'bg-success-subtle text-success-strong'
                       : 'bg-warning-subtle text-warning-strong'
                   }`}
                 >

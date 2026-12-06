@@ -152,7 +152,7 @@ export function AddressForm({
       </label>
 
       {error && (
-        <p role="alert" className="text-sm text-destructive sm:col-span-2">
+        <p role="alert" className="text-sm text-destructive-strong sm:col-span-2">
           {error}
         </p>
       )}

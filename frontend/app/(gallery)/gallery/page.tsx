@@ -1,213 +1,359 @@
 'use client';
 
-import { useState } from 'react';
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { Flame, Heart, Loader2, Search, Sparkles, X } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Heart, Eye, Image as ImageIcon } from 'lucide-react';
-import Image from 'next/image';
-import Link from 'next/link';
+import { EmptyState } from '@/components/empty-state';
 import { cn } from '@/lib/utils';
-import { useGetArtworksQuery } from '@/services/api/artworkApi';
+import { useGetArtworksQuery, type ArtworkListItem } from '@/services/api/artworkApi';
+import { useGetAllCategoriesQuery } from '@/services/api/categoriesApi';
+import { useGetAllBrandsQuery } from '@/services/api/brands';
+import { FandomRow } from '@/components/explore/fandom-row';
 
-export default function FeaturedGalleryPage() {
-  const { data, isLoading, error } = useGetArtworksQuery({ limit: 30 });
+/**
+ * Gallery — browse official fan art, Moctale-style:
+ * search, Trending/Newest, real category chips, a brand filter row, and a
+ * uniform poster grid that keeps loading as you scroll.
+ * Every filter is in the URL (?q=&sort=&category=&brand=&tag=), so links from
+ * artwork and contest pages land on the right view.
+ *
+ * (The old filters matched hard-coded words in titles — "hulk", "batman" —
+ * instead of using the categories in the database, and only 30 pieces ever
+ * loaded.)
+ */
 
-  const artworks = data?.artworks ?? [];
-  const [activeFilter, setActiveFilter] = useState('all');
+const PAGE_SIZE = 24;
+type Sort = 'popular' | 'newest';
 
-  const filters = [
-    { value: 'all', label: 'All' },
-    { value: 'characters', label: 'Characters' },
-    { value: 'superhero', label: 'Superhero' },
-    { value: 'anime', label: 'Anime & Games' },
-    { value: 'other', label: 'Other' },
-  ];
+export default function GalleryPage() {
+  return (
+    <Suspense fallback={null}>
+      <GalleryInner />
+    </Suspense>
+  );
+}
 
-  const getFilteredArtworks = (category: string) => {
-    if (category === 'all') return artworks;
+function GalleryInner() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const params = useSearchParams();
 
-    const lower = category.toLowerCase();
+  const sort: Sort = params.get('sort') === 'newest' ? 'newest' : 'popular';
+  const category = params.get('category');
+  const brand = params.get('brand');
+  const tag = params.get('tag');
+  const q = params.get('q') ?? '';
 
-    return artworks.filter((art) => {
-      const title = art.title.toLowerCase();
-
-      if (lower === 'characters') {
-        return (
-          title.includes('hulk') ||
-          title.includes('batman') ||
-          title.includes('superman') ||
-          title.includes('ahsoka') ||
-          title.includes('squid') ||
-          title.includes('character') ||
-          title.includes('portrait')
-        );
+  const setParams = useCallback(
+    (patch: Record<string, string | null>) => {
+      const next = new URLSearchParams(params.toString());
+      for (const [k, v] of Object.entries(patch)) {
+        if (v) next.set(k, v);
+        else next.delete(k);
       }
+      const qs = next.toString();
+      router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+    },
+    [params, pathname, router]
+  );
 
-      if (lower === 'superhero') {
-        return title.includes('hulk') || title.includes('batman') || title.includes('superman');
-      }
+  // Search box: type freely, URL updates after a pause.
+  const [draft, setDraft] = useState(q);
+  useEffect(() => setDraft(q), [q]);
+  useEffect(() => {
+    if (draft.trim() === q) return;
+    const t = setTimeout(() => setParams({ q: draft.trim() || null }), 350);
+    return () => clearTimeout(t);
+  }, [draft, q, setParams]);
 
-      if (lower === 'anime') {
-        return (
-          title.includes('anime') ||
-          title.includes('cherry') ||
-          title.includes('squid') ||
-          title.includes('ahsoka') ||
-          title.includes('game') ||
-          title.includes('pixel')
-        );
-      }
+  const { data: catData, isLoading: catLoading } = useGetAllCategoriesQuery();
+  const categories = (catData?.categories ?? [])
+    .filter((c) => c.is_active !== false && !c.parent_id)
+    .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0) || a.name.localeCompare(b.name));
 
-      if (lower === 'other') {
-        return !(
-          title.includes('hulk') ||
-          title.includes('batman') ||
-          title.includes('superman') ||
-          title.includes('ahsoka') ||
-          title.includes('squid') ||
-          title.includes('cherry') ||
-          title.includes('anime') ||
-          title.includes('pixel') ||
-          title.includes('game')
-        );
-      }
+  const { data: brandData, isLoading: brandLoading } = useGetAllBrandsQuery({
+    limit: 20,
+    offset: 0,
+    sortBy: 'followers_count',
+    sortOrder: 'desc',
+    status: 'active',
+  });
+  const brands = brandData?.brands ?? [];
+  const activeBrand = brands.find((b) => b.slug === brand || b.id === brand);
+  const activeCategory = categories.find((c) => c.slug === category);
 
-      return true;
-    });
-  };
+  // Pages: each chunk fetches one page; a new filter resets to one chunk.
+  const filterKey = JSON.stringify({ sort, category, brand, tag, q });
+  const [pages, setPages] = useState(1);
+  const [meta, setMeta] = useState<{ total: number; hasNext: boolean; loading: boolean }>({
+    total: 0,
+    hasNext: false,
+    loading: true,
+  });
+  useEffect(() => setPages(1), [filterKey]);
 
-  const filteredArtworks = getFilteredArtworks(activeFilter);
+  const onLastChunk = useCallback((m: { total: number; hasNext: boolean; loading: boolean }) => setMeta(m), []);
 
-  /* ---------------- LOADING ---------------- */
-  if (isLoading) {
-    return (
-      <div className="container py-10 lg:py-14">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-          <aside className="lg:col-span-3">
-            <div className="bg-background/70 backdrop-blur-xl border border-white/40 rounded-2xl shadow-lg p-6 space-y-4">
-              {filters.map((_, i) => (
-                <Skeleton key={i} className="h-12 w-full rounded-xl bg-muted" />
-              ))}
-            </div>
-          </aside>
+  // Auto-load the next page when the sentinel scrolls into view.
+  const sentinel = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = sentinel.current;
+    if (!el || !meta.hasNext || meta.loading) return;
+    const io = new IntersectionObserver(
+      ([e]) => e.isIntersecting && setPages((p) => p + 1),
+      { rootMargin: '600px 0px' }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [meta.hasNext, meta.loading, pages]);
 
-          <div className="lg:col-span-9 columns-2 sm:columns-3 md:columns-4 lg:columns-5 gap-6 space-y-6">
-            {Array.from({ length: 15 }).map((_, i) => (
-              <Skeleton key={i} className="w-full h-60 rounded-2xl break-inside-avoid bg-muted" />
+  const filters = { sort, category, brand, tag, q };
+  const anyFilter = !!(category || brand || tag || q);
+
+  return (
+    <div className="container px-4 py-6 md:px-6 md:py-8">
+      <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-extrabold md:text-4xl">Gallery</h1>
+          <p className="mt-1 text-muted-foreground">
+            Official fan art, approved and licensed by the brands behind it.
+          </p>
+        </div>
+        {!meta.loading && (
+          <p className="text-sm text-muted-foreground" aria-live="polite">
+            {meta.total.toLocaleString()} {meta.total === 1 ? 'piece' : 'pieces'}
+          </p>
+        )}
+      </header>
+
+      {/* Filter bar */}
+      <div className="sticky top-[var(--nav-h)] z-20 -mx-4 space-y-3 bg-background/95 px-4 py-3 backdrop-blur md:-mx-6 md:px-6">
+        <div className="flex flex-wrap items-center gap-3">
+          <label className="flex min-w-[220px] flex-1 items-center gap-2 rounded-full border bg-background px-4 focus-within:ring-2 focus-within:ring-ring">
+            <Search className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+            <span className="sr-only">Search the gallery</span>
+            <input
+              type="search"
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              onKeyDown={(e) => e.key === 'Escape' && setDraft('')}
+              placeholder="Search titles and descriptions"
+              className="h-11 w-full bg-transparent outline-none placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden"
+            />
+            {draft && (
+              <button type="button" onClick={() => setDraft('')} aria-label="Clear search" className="rounded-full p-1 hover:bg-accent">
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            )}
+          </label>
+          <div role="group" aria-label="Sort" className="inline-flex rounded-full border p-1">
+            {([
+              ['popular', 'Trending', Flame],
+              ['newest', 'Newest', Sparkles],
+            ] as const).map(([key, label, Icon]) => (
+              <button
+                key={key}
+                type="button"
+                aria-pressed={sort === key}
+                onClick={() => setParams({ sort: key === 'popular' ? null : key })}
+                className={cn(
+                  'inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-medium transition',
+                  sort === key ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'
+                )}
+              >
+                <Icon className="h-3.5 w-3.5" aria-hidden="true" /> {label}
+              </button>
             ))}
           </div>
         </div>
-      </div>
-    );
-  }
 
-  /* ---------------- ERROR ---------------- */
-  if (error) {
+        {/* Category chips (real categories) */}
+        <div role="group" aria-label="Filter by category" className="flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {catLoading
+            ? Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-8 w-24 shrink-0 rounded-full" />)
+            : [{ slug: null as string | null, name: 'All' }, ...categories.map((c) => ({ slug: c.slug, name: c.name }))].map((c) => {
+                const on = (c.slug ?? null) === (category ?? null);
+                return (
+                  <button
+                    key={c.slug ?? 'all'}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => setParams({ category: c.slug })}
+                    className={cn(
+                      'shrink-0 rounded-full border px-4 py-1.5 text-sm font-medium transition',
+                      on ? 'border-primary bg-primary-subtle text-accent-foreground' : 'text-muted-foreground hover:border-primary/40 hover:text-foreground'
+                    )}
+                  >
+                    {c.name}
+                  </button>
+                );
+              })}
+        </div>
+      </div>
+
+      {/* Brands */}
+      <section aria-label="Filter by brand" className="mt-4">
+        <FandomRow
+          brands={brands}
+          selected={activeBrand?.slug ?? null}
+          onSelect={(slug) => setParams({ brand: slug })}
+          loading={brandLoading}
+        />
+      </section>
+
+      {/* Active filters */}
+      {anyFilter && (
+        <div className="mt-4 flex flex-wrap items-center gap-2 text-sm">
+          <span className="text-muted-foreground">Showing:</span>
+          {q && <FilterPill label={`“${q}”`} onClear={() => setParams({ q: null })} />}
+          {category && <FilterPill label={activeCategory?.name ?? category} onClear={() => setParams({ category: null })} />}
+          {brand && <FilterPill label={activeBrand?.name ?? 'Brand'} onClear={() => setParams({ brand: null })} />}
+          {tag && <FilterPill label={`#${tag}`} onClear={() => setParams({ tag: null })} />}
+          <button
+            type="button"
+            onClick={() => setParams({ q: null, category: null, brand: null, tag: null })}
+            className="font-medium text-accent-foreground hover:underline"
+          >
+            Clear all
+          </button>
+        </div>
+      )}
+
+      {/* Grid */}
+      <div className="mt-6 space-y-4">
+        {Array.from({ length: pages }).map((_, i) => (
+          <GalleryChunk
+            key={`${filterKey}-${i}`}
+            page={i + 1}
+            filters={filters}
+            isLast={i === pages - 1}
+            onLast={onLastChunk}
+          />
+        ))}
+      </div>
+
+      {!meta.loading && meta.total === 0 && (
+        <EmptyState
+          title={anyFilter ? 'Nothing matches those filters' : 'The gallery is filling up'}
+          description={
+            anyFilter
+              ? 'Try another category or brand, or clear the filters.'
+              : 'Fan art appears here once brands pick contest winners and license their work.'
+          }
+          actionLabel={anyFilter ? 'Clear filters' : 'See open contests'}
+          actionLink={anyFilter ? '/gallery' : '/explore/contests'}
+        />
+      )}
+
+      <div ref={sentinel} className="flex justify-center py-8">
+        {meta.hasNext && (
+          <Button variant="outline" className="rounded-full" disabled={meta.loading} onClick={() => setPages((p) => p + 1)}>
+            {meta.loading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
+            Load more
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function FilterPill({ label, onClear }: { label: string; onClear: () => void }) {
+  return (
+    <span className="inline-flex items-center gap-1 rounded-full bg-primary-subtle py-1 pl-3 pr-1 text-accent-foreground">
+      {label}
+      <button type="button" onClick={onClear} aria-label={`Remove filter ${label}`} className="rounded-full p-0.5 hover:bg-primary/20">
+        <X className="h-3.5 w-3.5" aria-hidden="true" />
+      </button>
+    </span>
+  );
+}
+
+function GalleryChunk({
+  page,
+  filters,
+  isLast,
+  onLast,
+}: {
+  page: number;
+  filters: { sort: Sort; category: string | null; brand: string | null; tag: string | null; q: string };
+  isLast: boolean;
+  onLast: (m: { total: number; hasNext: boolean; loading: boolean }) => void;
+}) {
+  const { data, isFetching, isError } = useGetArtworksQuery({
+    page,
+    limit: PAGE_SIZE,
+    sort: filters.sort,
+    category: filters.category ?? undefined,
+    brand: filters.brand ?? undefined,
+    tag: filters.tag ?? undefined,
+    search: filters.q || undefined,
+  });
+
+  useEffect(() => {
+    if (!isLast) return;
+    onLast({
+      total: data?.pagination?.total ?? 0,
+      hasNext: !!data?.pagination?.has_next,
+      loading: isFetching,
+    });
+  }, [isLast, data, isFetching, onLast]);
+
+  if (isError && page === 1) {
     return (
-      <div className="text-center space-y-6 px-6 py-20">
-        <h2 className="text-4xl font-bold text-foreground">Failed to load gallery</h2>
-        <Button variant="outline" size="lg" asChild>
-          <Link href="/gallery">Try Again</Link>
+      <div className="rounded-2xl border p-8 text-center">
+        <p className="font-medium">The gallery didn't load.</p>
+        <p className="mt-1 text-sm text-muted-foreground">Check your connection and try again.</p>
+        <Button className="mt-4 rounded-full" variant="outline" onClick={() => window.location.reload()}>
+          Try again
         </Button>
       </div>
     );
   }
 
   return (
-    <div className="container py-10 lg:py-14">
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-        {/* ---------------- SIDEBAR ---------------- */}
-        <aside className="lg:col-span-3">
-          <div className="sticky top-24">
-            <div className="bg-background/70 backdrop-blur-xl border border-white/40 rounded-2xl shadow-lg p-5 space-y-2">
-              {filters.map((filter) => (
-                <button
-                  key={filter.value}
-                  onClick={() => setActiveFilter(filter.value)}
-                  className={cn(
-                    'w-full px-4 py-3 rounded-xl text-left font-medium transition-all duration-200',
-                    activeFilter === filter.value
-                      ? 'bg-primary/10 text-primary border border-primary/20'
-                      : 'text-muted-foreground hover:text-primary hover:bg-accent'
-                  )}
-                >
-                  {filter.label}
-                </button>
-              ))}
-            </div>
-          </div>
-        </aside>
+    <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6" aria-busy={isFetching}>
+      {!data && isFetching
+        ? Array.from({ length: PAGE_SIZE / 2 }).map((_, i) => (
+            <li key={i}>
+              <Skeleton className="aspect-[4/5] w-full rounded-xl" />
+              <Skeleton className="mt-2 h-4 w-3/4" />
+            </li>
+          ))
+        : (data?.artworks ?? []).map((a) => <GalleryTile key={a.id} artwork={a} />)}
+    </ul>
+  );
+}
 
-        {/* ---------------- GRID ---------------- */}
-        <div className="lg:col-span-9">
-          <div className="columns-2 sm:columns-3 md:columns-4 lg:columns-5 gap-6 space-y-6">
-            {filteredArtworks.map((art) => (
-              <Link
-                key={art.id}
-                href={`/artwork/${art.id}`}
-                className="group block break-inside-avoid"
-              >
-                <div className="relative rounded-2xl overflow-hidden bg-muted/30 border border-white/20 shadow-sm transition-all duration-300 group-hover:-translate-y-1 group-hover:shadow-md">
-                  {art.thumbnail_url || art.file_url ? (
-                    <Image
-                      src={art.thumbnail_url || art.file_url}
-                      alt={art.title}
-                      width={500}
-                      height={700}
-                      className="w-full h-auto object-cover transition-transform duration-500 group-hover:scale-[1.06]"
-                    />
-                  ) : (
-                    <div className="flex items-center justify-center h-60 bg-muted">
-                      <ImageIcon className="h-10 w-10 text-muted-foreground" />
-                    </div>
-                  )}
-
-                  {/* Overlay */}
-                  <div className="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition" />
-
-                  {/* Stats */}
-                  <div className="absolute bottom-0 left-0 right-0 p-3 opacity-0 group-hover:opacity-100 transition">
-                    <div className="bg-background/70 backdrop-blur-xl border border-white/40 shadow-sm rounded-xl px-3 py-2 flex justify-between text-xs">
-                      <div className="flex gap-3 text-foreground">
-                        <div className="flex items-center gap-1">
-                          <Eye className="h-3.5 w-3.5" />
-                          {art.views_count.toLocaleString()}
-                        </div>
-                        <div className="flex items-center gap-1">
-                          <Heart className="h-3.5 w-3.5" />
-                          {art.favorites_count.toLocaleString()}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Title */}
-                <div className="px-1 pt-2">
-                  <p className="text-sm font-medium text-foreground line-clamp-2">{art.title}</p>
-                </div>
-              </Link>
-            ))}
-          </div>
-
-          {/* EMPTY */}
-          {filteredArtworks.length === 0 && (
-            <div className="text-center py-32 text-muted-foreground">
-              <ImageIcon className="mx-auto h-20 w-20 mb-6 opacity-60" />
-              <p className="text-2xl font-medium">No artworks found in this category</p>
-            </div>
+function GalleryTile({ artwork }: { artwork: ArtworkListItem }) {
+  const src = artwork.thumbnail_url || artwork.file_url;
+  return (
+    <li>
+      <Link href={`/artwork/${artwork.id}`} className="group block focus-visible:outline-none">
+        <div className="relative aspect-[4/5] overflow-hidden rounded-xl bg-muted ring-offset-2 group-focus-visible:ring-2 group-focus-visible:ring-ring">
+          {src && (
+            <img
+              src={src}
+              alt={artwork.title}
+              loading="lazy"
+              decoding="async"
+              className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.05]"
+            />
           )}
+          <span className="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-full bg-background/90 px-2 py-0.5 text-xs font-medium backdrop-blur">
+            <Heart className="h-3 w-3 text-primary" aria-hidden="true" />
+            {(artwork.favorites_count ?? 0).toLocaleString()}
+            <span className="sr-only">favourites</span>
+          </span>
         </div>
-      </div>
-
-      {/* ---------------- CTA ---------------- */}
-      <div className="text-center mt-16 pb-8">
-        {/* FAN-06: this button had no action */}
-        <Button size="lg" className="bg-primary hover:bg-primary/90 text-primary-foreground" asChild>
-          <Link href="/marketplace">Explore All Available Artwork</Link>
-        </Button>
-      </div>
-    </div>
+        <p className="mt-2 line-clamp-1 text-sm font-medium group-hover:underline">{artwork.title}</p>
+        {artwork.creator?.username && (
+          <p className="line-clamp-1 text-xs text-muted-foreground">@{artwork.creator.username}</p>
+        )}
+      </Link>
+    </li>
   );
 }

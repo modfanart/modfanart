@@ -57,7 +57,7 @@ export default function ArtistOpportunitiesPage() {
   if (isError) {
     return (
       <div className="container mx-auto py-10 px-4 text-center">
-        <p className="text-destructive">
+        <p className="text-destructive-strong">
           Failed to load your opportunities. Please try again later.
         </p>
       </div>
@@ -180,7 +180,7 @@ function OpportunityGrid({
               {/* Artist-specific info */}
               {opp.my_entry && (
                 <div className="pt-3 border-t text-sm">
-                  <div className="flex items-center gap-2 text-success">
+                  <div className="flex items-center gap-2 text-success-strong">
                     <Award className="h-4 w-4" />
                     <span>You submitted an entry</span>
                   </div>

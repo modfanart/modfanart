@@ -1,6 +1,7 @@
 // src/models/brand.model.js
 const { db } = require('../../../config');
 const { sql } = require('kysely');
+const { applyPublicArtworkFilter } = require('../../artworks/artwork.visibility');
 
 /** @typedef {import('../db/types').BrandRow} BrandRow */
 /** @typedef {import('../db/types').BrandArtworkRow} BrandArtworkRow */
@@ -70,7 +71,9 @@ class Brand {
   }
 
   static async findBySlug(slug, options = {}) {
-    const { withArtworks = false, withPosts = false } = options;
+    // publicOnly: the caller is not a manager of this brand, so only show what
+    // the public may see (gallery-visible artworks, published posts).
+    const { withArtworks = false, withPosts = false, publicOnly = true } = options;
 
     // 1. Get brand
     const brand = await db
@@ -84,7 +87,7 @@ class Brand {
 
     // 2. Attach artworks
     if (withArtworks) {
-      const artworks = await db
+      let artworksQuery = db
         .selectFrom('brand_artworks')
         .innerJoin('artworks', 'artworks.id', 'brand_artworks.artwork_id')
         .select([
@@ -99,21 +102,26 @@ class Brand {
           'brand_artworks.added_at',
         ])
         .where('brand_artworks.brand_id', '=', brand.id)
-        .orderBy('brand_artworks.sort_order', 'asc')
-        .execute();
+        .where('artworks.deleted_at', 'is', null)
+        .orderBy('brand_artworks.sort_order', 'asc');
 
-      brand.artworks = artworks;
+      // These used to be returned whatever their state (drafts, entries the
+      // brand never reviewed). The public gets the gallery rule.
+      if (publicOnly) artworksQuery = applyPublicArtworkFilter(artworksQuery);
+
+      brand.artworks = await artworksQuery.execute();
     }
 
     // 3. Attach posts (if needed)
     if (withPosts) {
-      const posts = await db
+      let postsQuery = db
         .selectFrom('brand_posts')
         .selectAll()
         .where('brand_id', '=', brand.id)
-        .where('deleted_at', 'is', null)
-        .orderBy('created_at', 'desc')
-        .execute();
+        .where('deleted_at', 'is', null);
+      // Drafts were included for everyone.
+      if (publicOnly) postsQuery = postsQuery.where('status', '=', 'published');
+      const posts = await postsQuery.orderBy('is_pinned', 'desc').orderBy('created_at', 'desc').execute();
 
       brand.posts = posts;
     }

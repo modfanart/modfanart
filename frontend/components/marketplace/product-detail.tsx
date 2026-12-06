@@ -228,19 +228,19 @@ export function ProductDetail({ id }: { id: string }) {
           {selected ? (
             <p
               className={`flex items-center gap-1.5 text-sm ${
-                availability?.available ? 'text-success' : 'text-destructive'
+                availability?.available ? 'text-success-strong' : 'text-destructive-strong'
               }`}
             >
               {availability?.available && <Check className="h-4 w-4" />}
               {availability?.label}
             </p>
           ) : (
-            <p className="text-sm text-destructive">This combination is unavailable.</p>
+            <p className="text-sm text-destructive-strong">This combination is unavailable.</p>
           )}
 
           <div className="flex items-center gap-4">
             <div className="flex items-center">
-              <Button
+              <Button aria-label="Decrease quantity"
                 variant="outline"
                 size="icon"
                 className="h-10 w-10 rounded-r-none"
@@ -253,7 +253,7 @@ export function ProductDetail({ id }: { id: string }) {
               <div className="flex h-10 w-14 items-center justify-center border-y text-sm" aria-live="polite">
                 {quantity}
               </div>
-              <Button
+              <Button aria-label="Increase quantity"
                 variant="outline"
                 size="icon"
                 className="h-10 w-10 rounded-l-none"

@@ -178,7 +178,7 @@ export default function CollectionsPage() {
           </div>
         ) : isError ? (
           <div className="py-20 text-center">
-            <p className="text-destructive text-lg font-medium">Failed to load collections</p>
+            <p className="text-destructive-strong text-lg font-medium">Failed to load collections</p>
             <Button variant="outline" className="mt-4">
               Try Again
             </Button>

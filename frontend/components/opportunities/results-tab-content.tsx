@@ -18,6 +18,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Skeleton } from '@/components/ui/skeleton';
+import { toast } from '@/components/ui/use-toast';
 
 /**
  * Brand-side winner selection: the leaderboard ranked by average judge score,
@@ -61,7 +62,10 @@ export function ResultsTabContent({ contestId }: { contestId: string }) {
       await selectWinners({ contestId, entry_ids: entryIds }).unwrap();
       setSaved(true);
     } catch (err: any) {
-      alert(err?.data?.error || 'Failed to save the winner selection');
+      toast({
+        title: err?.data?.error || 'Failed to save the winner selection',
+        variant: 'destructive',
+      });
     }
   };
 
@@ -78,7 +82,10 @@ export function ResultsTabContent({ contestId }: { contestId: string }) {
         setCopied(false);
       }
     } catch (err: any) {
-      alert(err?.data?.error || 'Failed to create the share link');
+      toast({
+        title: err?.data?.error || 'Failed to create the share link',
+        variant: 'destructive',
+      });
     }
   };
 
@@ -191,7 +198,7 @@ export function ResultsTabContent({ contestId }: { contestId: string }) {
                   isPdfUrl(entry.artwork_thumbnail || entry.artwork_file_url) ? (
                     <div className="flex h-full w-full flex-col items-center justify-center gap-0.5 bg-muted">
                       <FileText className="h-5 w-5 text-muted-foreground" />
-                      <span className="text-[9px] font-medium leading-none text-muted-foreground">
+                      <span className="text-xs font-medium leading-none text-muted-foreground">
                         PDF
                       </span>
                     </div>

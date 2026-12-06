@@ -35,10 +35,10 @@ const UNGROUPED_KEY = '__no_order__';
 // seller can confirm Stripe will actually pay them without an alert firing.
 function describeConnect(connect: ConnectStatus | undefined): { label: string; className: string } {
   if (!connect) return { label: 'Checking…', className: 'text-muted-foreground' };
-  if (!connect.connected) return { label: 'Not connected', className: 'text-destructive' };
-  if (connect.payouts_enabled) return { label: 'Payouts enabled', className: 'text-emerald-700' };
-  if (connect.details_submitted) return { label: 'Under review by Stripe', className: 'text-amber-700' };
-  return { label: 'Onboarding incomplete', className: 'text-amber-700' };
+  if (!connect.connected) return { label: 'Not connected', className: 'text-destructive-strong' };
+  if (connect.payouts_enabled) return { label: 'Payouts enabled', className: 'text-success-strong' };
+  if (connect.details_submitted) return { label: 'Under review by Stripe', className: 'text-warning-strong' };
+  return { label: 'Onboarding incomplete', className: 'text-warning-strong' };
 }
 
 // One group per order, in the order the API returned them (newest payout

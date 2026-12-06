@@ -28,6 +28,8 @@ export interface FavoriteToggleResponse {
   success: boolean;
   isFavorited: boolean;
   message?: string;
+  /** Count after the toggle, so the page can update without a refetch. */
+  favorites_count?: number | null;
 }
 
 export const favoritesApi = createApi({
@@ -58,14 +60,19 @@ export const favoritesApi = createApi({
     }),
 
     // GET /me/favorites/artworks → list of favorited artworks
+    // Mounted under /artworks (backend index.js); responds { artworks }.
     getMyFavoriteArtworks: builder.query<ArtworkBasic[], void>({
-      query: () => '/me/favorites/artworks',
+      query: () => '/artworks/me/favorites/artworks',
+      transformResponse: (r: { artworks?: ArtworkBasic[] } | ArtworkBasic[]) =>
+        Array.isArray(r) ? r : (r?.artworks ?? []),
       providesTags: ['FavoriteArtworks'],
     }),
 
     // GET /artworks/:artworkId/favorite → favorite status (boolean)
     isArtworkFavorited: builder.query<boolean, string>({
       query: (artworkId) => `/artworks/${artworkId}/favorite`,
+      transformResponse: (r: { isFavorited?: boolean } | boolean) =>
+        typeof r === 'boolean' ? r : !!r?.isFavorited,
       providesTags: (result, error, artworkId) => [{ type: 'Artwork', id: artworkId }],
     }),
   }),

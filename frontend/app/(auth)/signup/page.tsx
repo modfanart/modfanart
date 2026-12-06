@@ -234,7 +234,7 @@ function SignupPageInner() {
         brandForm.setValue('contactEmail', user.email || '');
         setStep(4);
       } else {
-        toast({ title: 'Account Created!', description: 'Welcome to Modfanart.' });
+        toast({ title: 'Account Created!', description: 'Welcome to MOD.' });
         router.push(redirectTo);
       }
     } catch (err: any) {
@@ -362,6 +362,35 @@ function SignupPageInner() {
         </button>
       )}
 
+      {/* A2: progress indicator. Google sign-ups skip step 3 (no password) and
+          only brands have step 4, so the list is built from the path taken. */}
+      {(() => {
+        const labels: Record<number, string> = {
+          1: 'Your details',
+          2: 'Account type',
+          3: 'Username & password',
+          4: 'Brand details',
+        };
+        const path = [1, 2, ...(googleIdToken ? [] : [3]), ...(selectedAccountType === 'brand' ? [4] : [])];
+        const index = Math.max(path.indexOf(step), 0);
+        return (
+          <div aria-label="Sign-up progress">
+            <p className="text-sm text-muted-foreground">
+              Step {index + 1} of {path.length}
+              <span className="text-foreground font-medium"> · {labels[step]}</span>
+            </p>
+            <ol className="mt-2 flex gap-1.5" aria-hidden="true">
+              {path.map((s, i) => (
+                <li
+                  key={s}
+                  className={`h-1.5 flex-1 rounded-full ${i <= index ? 'bg-primary' : 'bg-muted'}`}
+                />
+              ))}
+            </ol>
+          </div>
+        );
+      })()}
+
       {/* Step 1: Personal Information */}
       {step === 1 && (
         <>
@@ -466,7 +495,7 @@ function SignupPageInner() {
                           <CardContent className="p-5 flex items-center gap-4">
                             <RadioGroupItem value="fan" id="fan" />
                             <div className="bg-destructive-subtle p-3 rounded-full">
-                              <Heart className="h-6 w-6 text-destructive" />
+                              <Heart className="h-6 w-6 text-destructive-strong" />
                             </div>
                             <div>
                               <label htmlFor="fan" className="font-medium text-lg cursor-pointer">Fan</label>
@@ -638,7 +667,7 @@ function SignupPageInner() {
                 {PASSWORD_RULES.map((r) => {
                   const ok = r.test(accountForm.watch('password') || '');
                   return (
-                    <li key={r.label} className={ok ? 'text-success' : undefined}>
+                    <li key={r.label} className={ok ? 'text-success-strong' : undefined}>
                       {ok ? '✓' : '•'} {r.label}
                     </li>
                   );

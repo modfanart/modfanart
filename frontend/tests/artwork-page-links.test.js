@@ -129,7 +129,18 @@ before(() => {
       return {
         useGetArtworkQuery: () => ({ data: ARTWORK, isLoading: false, isError: false }),
         useGetArtworkCategoriesQuery: () => ({ data: [], isLoading: false }),
+        // "More from the artist / brand / like this" rails.
+        useGetArtworksQuery: () => ({ data: { artworks: [] }, isLoading: false }),
       };
+    }
+    if (request === '@/services/api/favoriteApi') {
+      return {
+        useIsArtworkFavoritedQuery: () => ({ data: false }),
+        useToggleFavoriteMutation: () => [async () => ({}), { isLoading: false }],
+      };
+    }
+    if (request === '@/store/AuthContext') {
+      return { useAuth: () => ({ user: null, loading: false }) };
     }
     if (request === '@/services/api/artworkTagsApi') {
       return { useGetArtworkTagsQuery: () => ({ data: [], isLoading: false }) };
@@ -199,15 +210,15 @@ describe('artwork page - the navigation a shared-results visitor lands on', () =
   });
 
   it('page content clears the fixed nav so Back to Gallery is clickable', async () => {
-    // The nav is fixed top-0 z-50 and ~64px tall; with the old py-10 (40px)
-    // the link rendered underneath it and the nav swallowed every click.
-    // jsdom cannot do geometry, so pin the class that provides the clearance.
+    // The nav is fixed top-0 z-50 (--nav-h tall). The artwork page's hero runs
+    // under it and pads itself past it with pt-[calc(var(--nav-h)+…)]; a
+    // plain pt-24+ also clears it. jsdom cannot do geometry, so pin the class.
     const container = await render();
     const page = container.querySelector('.container');
     assert.ok(page, 'no page container rendered');
     assert.match(
       page.className,
-      /pt-(2[4-9]|[3-9][0-9])/,
+      /pt-(2[4-9]|[3-9][0-9])|pt-\[calc\(var\(--nav-h\)/,
       `page container must pad past the fixed nav, got: ${page.className}`
     );
   });

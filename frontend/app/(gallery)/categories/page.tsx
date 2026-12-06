@@ -63,7 +63,7 @@ export default function CategoriesPage() {
       {/* Error State */}
       {isError && (
         <div className="text-center py-20">
-          <p className="text-destructive font-medium">Failed to load categories</p>
+          <p className="text-destructive-strong font-medium">Failed to load categories</p>
           <button
             onClick={() => refetch()}
             className="mt-4 px-4 py-2 border rounded-md hover:bg-muted"

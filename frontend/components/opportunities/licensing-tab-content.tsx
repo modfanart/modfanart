@@ -54,9 +54,9 @@ const BADGE_CLASSES: Record<LicensingStatus, string> = {
   not_started: 'bg-muted text-muted-foreground border-border',
   agreement_sent: 'bg-warning-subtle text-warning-strong border-warning/30',
   signed: 'bg-info-subtle text-info border-info/30',
-  declined: 'bg-destructive-subtle text-destructive border-destructive/30',
-  expired: 'bg-destructive-subtle text-destructive border-destructive/30',
-  finalized: 'bg-success-subtle text-success border-success/30',
+  declined: 'bg-destructive-subtle text-destructive-strong border-destructive/30',
+  expired: 'bg-destructive-subtle text-destructive-strong border-destructive/30',
+  finalized: 'bg-success-subtle text-success-strong border-success/30',
 };
 
 /**

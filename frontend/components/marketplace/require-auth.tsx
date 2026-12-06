@@ -6,6 +6,7 @@ import { LogIn } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/store/AuthContext';
+import { PageLoader } from '@/components/ui/page-loader';
 
 // Gate for buyer pages that need an account (cart, checkout, orders).
 export function RequireAuth({
@@ -20,9 +21,7 @@ export function RequireAuth({
 
   if (loading) {
     return (
-      <div className="flex min-h-[50vh] items-center justify-center text-muted-foreground">
-        Loading…
-      </div>
+      <PageLoader className="min-h-[50vh]" />
     );
   }
 

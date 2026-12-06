@@ -1,7 +1,8 @@
 'use client';
+import { settingsHref } from '@/lib/settings-url';
+import { artistHref } from '@/lib/links';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
 
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -18,9 +19,31 @@ DropdownMenuTrigger,
 import { useAuth } from '@/store/AuthContext';
 import { useJudgeAreaHref } from '@/hooks/use-judge-area-href';
 import { formatRoleLabel } from '@/lib/role-label';
+import { InstallAppMenuItem } from '@/components/pwa/install-app';
+import Link from 'next/link';
+import { Gavel, LayoutDashboard, LogOut, Package, Settings, UserCircle, type LucideIcon } from 'lucide-react';
+
+/** One line under "Dashboard" saying what's in it for this role. */
+const DASHBOARD_HINT: Record<string, string> = {
+  artist: 'Artworks, entries and earnings',
+  brand_manager: 'Contests, entries and licensing',
+  brand_owner: 'Contests, entries and licensing',
+  judge: 'Contests to judge',
+  seller: 'Store, products and orders',
+};
+
+function MenuLink({ href, icon: Icon, children }: { href: string; icon: LucideIcon; children: React.ReactNode }) {
+  return (
+    <DropdownMenuItem asChild>
+      <Link href={href} className="flex items-center gap-2">
+        <Icon className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+        {children}
+      </Link>
+    </DropdownMenuItem>
+  );
+}
 
 export function UserNav() {
-const router = useRouter();
 
 const { user, loading: isUserLoading, logout } = useAuth();
 const [isLoggingOut, setIsLoggingOut] = useState(false);
@@ -114,7 +137,7 @@ return (
     </DropdownMenuTrigger>
 
     <DropdownMenuContent
-      className="w-56 bg-background backdrop-blur-xl border border-border rounded-xl shadow-lg"
+      className="w-64 bg-background backdrop-blur-xl border border-border rounded-xl p-1.5 shadow-lg"
       align="end"
       forceMount
     >
@@ -131,49 +154,52 @@ return (
 
       <DropdownMenuSeparator />
 
+      {/* Dashboard used to be a separate button in the top bar (its place is
+          now the app launcher). It leads the menu, highlighted. Items are real
+          links so they can be opened in a new tab. */}
+      {isEligibleForDashboard && (
+        <>
+          <DropdownMenuItem asChild className="rounded-lg bg-primary-subtle p-0 focus:bg-primary/15">
+            <Link href={dashboardPath} className="flex items-center gap-3 px-3 py-2.5">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+                <LayoutDashboard className="h-4 w-4" aria-hidden="true" />
+              </span>
+              <span className="min-w-0">
+                <span className="block font-semibold text-accent-foreground">Dashboard</span>
+                <span className="block truncate text-xs text-muted-foreground">{DASHBOARD_HINT[roleName] ?? 'Your workspace'}</span>
+              </span>
+            </Link>
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+        </>
+      )}
+
       <DropdownMenuGroup>
-        {isEligibleForDashboard && (
-          <DropdownMenuItem
-            onClick={() => router.push(dashboardPath)}
-          >
-            Dashboard
-          </DropdownMenuItem>
-        )}
-
         {judgeHref && (
-          <DropdownMenuItem
-            onClick={() => router.push(judgeHref)}
-          >
+          <MenuLink href={judgeHref} icon={Gavel}>
             Judging
-          </DropdownMenuItem>
+          </MenuLink>
         )}
-
-        <DropdownMenuItem onClick={() => router.push('/marketplace/orders')}>
-          My orders
-        </DropdownMenuItem>
-
-        <DropdownMenuItem
-          onClick={() =>
-            router.push(`/u/${user.username || displayName}`)
-          }
-        >
+        <MenuLink href={artistHref(user.username || displayName)} icon={UserCircle}>
           Profile
-        </DropdownMenuItem>
-
-        <DropdownMenuItem
-          onClick={() => router.push('/settings')}
-        >
+        </MenuLink>
+        <MenuLink href={settingsHref('orders')} icon={Package}>
+          My orders
+        </MenuLink>
+        <MenuLink href="/settings" icon={Settings}>
           Settings
-        </DropdownMenuItem>
+        </MenuLink>
+        <InstallAppMenuItem />
       </DropdownMenuGroup>
 
       <DropdownMenuSeparator />
 
       <DropdownMenuItem
-        className="text-destructive focus:bg-destructive-subtle focus:text-destructive"
+        className="text-destructive-strong focus:bg-destructive-subtle focus:text-destructive-strong"
         onClick={handleLogout}
         disabled={isLoggingOut}
       >
+        <LogOut className="mr-2 h-4 w-4" aria-hidden="true" />
         {isLoggingOut ? 'Logging out...' : 'Log out'}
       </DropdownMenuItem>
     </DropdownMenuContent>

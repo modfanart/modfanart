@@ -19,7 +19,6 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { toast } from '@/components/ui/use-toast';
-import { Toaster } from '@/components/ui/toaster';
 
 export default function ContactPage() {
   const [formState, setFormState] = useState({
@@ -83,7 +82,7 @@ export default function ContactPage() {
 
   return (
     <div className="flex min-h-screen flex-col">
-      <div className="container flex-1 pt-24 pb-10">
+      <div className="container flex-1 pt-6 pb-10">
         <div className="mx-auto max-w-2xl">
           {/* HEADER */}
           <div className="mb-8 flex items-center justify-between">
@@ -189,7 +188,6 @@ export default function ContactPage() {
         </div>
       </div>
 
-      <Toaster />
     </div>
   );
 }

@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react';
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { Mona_Sans as FontSans } from 'next/font/google';
 import { Toaster } from '@/components/ui/toaster';
+import { ConfirmProvider } from '@/components/ui/confirm-dialog';
+import { RegisterServiceWorker } from '@/components/pwa/register-sw';
 import { cn } from '@/lib/utils';
 import '@/styles/globals.css';
 import { ThemeProvider } from '@/components/layouts/theme-provider';
@@ -22,6 +24,24 @@ export const metadata: Metadata = {
   },
   description:
     'AI-powered fan art submission and licensing platform for brands, creators, and artists',
+  applicationName: 'MOD',
+  // Installed-app behaviour on iOS (manifest.ts covers Android/desktop).
+  // Icons come from app/icon.png, app/apple-icon.png and app/favicon.ico.
+  appleWebApp: {
+    capable: true,
+    title: 'MOD',
+    statusBarStyle: 'default',
+  },
+  formatDetection: { telephone: false },
+};
+
+export const viewport: Viewport = {
+  themeColor: '#9747ff', // brand purple, = --primary
+  width: 'device-width',
+  initialScale: 1,
+  // Lets the layout extend under the iPhone notch/home bar; the mobile bottom
+  // nav pads itself with env(safe-area-inset-bottom).
+  viewportFit: 'cover',
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
@@ -37,10 +57,12 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <AuthProvider>
             <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false}>
               <DevToolsWrapper showDebugTools={process.env.NODE_ENV === 'development'}>
-                {/* ✅ WRAP HERE */}
-                <LayoutWrapper>{children}</LayoutWrapper>
+                <ConfirmProvider>
+                  <LayoutWrapper>{children}</LayoutWrapper>
+                </ConfirmProvider>
 
                 <Toaster />
+                <RegisterServiceWorker />
               </DevToolsWrapper>
             </ThemeProvider>
           </AuthProvider>

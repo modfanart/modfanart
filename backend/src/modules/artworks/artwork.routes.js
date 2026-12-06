@@ -18,7 +18,8 @@ const { singleUpload } = require("../../common/middleware/upload");
 router.get("/me", authenticateToken, ArtworkController.getMyArtworks);
 
 // New public route for creator profile
-router.get("/by-creator/:creatorId", ArtworkController.getArtworksByCreator);
+// optionalAuth: the creator sees all their published work, visitors the public set.
+router.get("/by-creator/:creatorId", optionalAuth, ArtworkController.getArtworksByCreator);
 
 // Category routes (specific patterns)
 router.get("/:artworkId/categories", ArtworkCategoryController.getCategories);

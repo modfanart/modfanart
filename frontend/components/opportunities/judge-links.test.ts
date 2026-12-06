@@ -35,7 +35,7 @@ const judgeBase = `/dashboard/judging`;
 
 /** Every link reachable from the judge area, with where it is built. */
 const LINKS: Array<{ where: string; url: string }> = [
-  { where: 'JudgeDashboardContent: View My Profile', url: `/u/${USERNAME}` },
+  { where: 'JudgeDashboardContent: View My Profile', url: `/artist/${USERNAME}` },
   { where: 'JudgeDashboardContent: Start', url: `${judgeBase}/${CONTEST_ID}` },
   { where: 'JudgeDashboardContent: eye / view contest', url: `/contest/${CONTEST_ID}` },
   { where: 'judge contest page: Review Queue', url: `${judgeBase}/${CONTEST_ID}/review-queue` },

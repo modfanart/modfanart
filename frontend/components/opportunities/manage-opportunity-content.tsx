@@ -80,6 +80,8 @@ import {
 import { ResultsTabContent } from './results-tab-content';
 import { LicensingTabContent } from './licensing-tab-content';
 import { JudgeCredentialsDialog, type JudgeCredentials } from './judge-credentials-dialog';
+import { toast } from '@/components/ui/use-toast';
+import { useConfirm } from '@/components/ui/confirm-dialog';
 
 export function ManageOpportunityContent({
   opportunityId,
@@ -90,6 +92,7 @@ export function ManageOpportunityContent({
   brandSlug?: string;
 }) {
   const router = useRouter();
+  const confirm = useConfirm();
   const opportunitiesBase = `/dashboard/opportunities`;
 
   // State
@@ -248,7 +251,12 @@ export function ManageOpportunityContent({
   );
 
   const handleDeleteEntry = async (entryId: string) => {
-    if (!confirm('Delete this entry permanently? This cannot be undone.')) return;
+    const ok = await confirm({
+      title: 'Delete this entry?',
+      description: 'It will be removed permanently. This cannot be undone.',
+      destructive: true,
+    });
+    if (!ok) return;
     try {
       await deleteEntry({ contestId: opportunityId, entryId }).unwrap();
       setItems((prev) => prev.filter((e) => e.id !== entryId));
@@ -266,23 +274,33 @@ export function ManageOpportunityContent({
         judgeId: userId.trim(),
       }).unwrap();
 
-      alert(
-        invite.email_sent
-          ? `Judge assigned. An invite email with a one-time access link has been sent.`
-          : `Judge assigned, but the invite email couldn't be sent.\n\nShare this one-time link with them directly:\n${invite.invite_url}`
-      );
+      if (invite.email_sent) {
+        toast({
+          title: 'Judge assigned',
+          description: 'An invite email with a one-time access link has been sent.',
+        });
+      } else {
+        // The link is the only way in, so copy it as well as showing it
+        // (toast text is selectable; a browser alert's is not).
+        navigator.clipboard?.writeText(invite.invite_url).catch(() => {});
+        toast({
+          title: "Judge assigned, but the invite email couldn't be sent",
+          description: `One-time link copied to your clipboard — share it with them directly: ${invite.invite_url}`,
+          duration: 30000,
+        });
+      }
 
       setAssignJudgeOpen(false);
       setJudgeSearch('');
     } catch (err: any) {
       console.error('Failed to assign judge:', err);
-      alert(err?.data?.error || err?.data?.message || 'Failed to assign judge');
+toast({ title: err?.data?.error || err?.data?.message || 'Failed to assign judge', variant: 'destructive' });
     }
   };
 
   const handleCreateAndAssignJudge = async () => {
     if (!newJudgeData.username.trim() || !newJudgeData.email.trim()) {
-      alert('Username and Email are required');
+toast({ title: 'Username and email are required', variant: 'destructive' });
       return;
     }
 
@@ -342,10 +360,11 @@ export function ManageOpportunityContent({
         err?.status === 409 && err?.data?.field === 'email' ? err?.data?.existing_user : null;
       if (existing?.id) {
         if (
-          confirm(
-            `@${existing.username} (${existing.email}) already has an account.\n\n` +
-              `Assign them as a judge for this contest instead?`
-          )
+          await confirm({
+            title: `@${existing.username} already has an account`,
+            description: `${existing.email} is already registered. Assign them as a judge for this contest instead?`,
+            confirmLabel: 'Assign as judge',
+          })
         ) {
           setNewJudgeData({ username: '', email: '', bio: '' });
           setShowCreateJudgeForm(false);
@@ -357,18 +376,22 @@ export function ManageOpportunityContent({
       console.error('Failed to create and assign judge:', err);
       // Most backend errors come back as { error }, not { message }, so reading
       // only `message` silently hid the real reason for the failure.
-      alert(err?.data?.error || err?.data?.message || 'Failed to create judge');
+toast({ title: err?.data?.error || err?.data?.message || 'Failed to create judge', variant: 'destructive' });
     }
   };
   const handleRemoveJudge = async (userId: string) => {
     if (!userId) {
-      alert('Invalid judge ID');
+toast({ title: 'Invalid judge ID', variant: 'destructive' });
       return;
     }
 
-    if (!confirm('Remove this judge from the contest? This action cannot be undone.')) {
-      return;
-    }
+    const ok = await confirm({
+      title: 'Remove this judge from the contest?',
+      description: 'This cannot be undone.',
+      confirmLabel: 'Remove',
+      destructive: true,
+    });
+    if (!ok) return;
 
     try {
       await removeJudge({
@@ -384,7 +407,7 @@ export function ManageOpportunityContent({
         err?.message ||
         'Failed to remove judge. Please try again.';
 
-      alert(errorMessage);
+      toast({ title: errorMessage, variant: 'destructive' });
     }
   };
   const formatRelative = (date?: string) =>
@@ -406,8 +429,8 @@ export function ManageOpportunityContent({
 
   const getContestStatusBadgeVariant = (status: string) => {
     const map: Record<string, string> = {
-      live: 'bg-success-subtle text-success',
-      published: 'bg-success-subtle text-success',
+      live: 'bg-success-subtle text-success-strong',
+      published: 'bg-success-subtle text-success-strong',
       judging: 'bg-primary-subtle text-primary-hover',
       completed: 'bg-info-subtle text-info',
       archived: 'bg-muted text-foreground',
@@ -439,7 +462,7 @@ export function ManageOpportunityContent({
         {/* Header */}
         <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <Button variant="ghost" size="icon" asChild className="-ml-2">
+            <Button aria-label="Back to opportunities" variant="ghost" size="icon" asChild className="-ml-2">
               <Link href={opportunitiesBase}>
                 <ArrowLeft className="h-5 w-5" />
               </Link>
@@ -471,7 +494,7 @@ export function ManageOpportunityContent({
 
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="icon">
+                <Button aria-label="More actions" variant="outline" size="icon">
                   <MoreHorizontal className="h-4 w-4" />
                 </Button>
               </DropdownMenuTrigger>
@@ -482,7 +505,7 @@ export function ManageOpportunityContent({
                   </Link>
                 </DropdownMenuItem>
                 <AlertDialogTrigger asChild>
-                  <DropdownMenuItem className="text-destructive">
+                  <DropdownMenuItem className="text-destructive-strong">
                     <Trash2 className="mr-2 h-4 w-4" /> Delete Contest
                   </DropdownMenuItem>
                 </AlertDialogTrigger>
@@ -718,7 +741,7 @@ export function ManageOpportunityContent({
               <AlertDialogCancel>Cancel</AlertDialogCancel>
               <AlertDialogAction
                 onClick={handleDeleteOpportunity}
-                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                className="bg-destructive-strong text-destructive-foreground hover:bg-destructive/90"
               >
                 Yes, Delete Contest
               </AlertDialogAction>
@@ -881,7 +904,7 @@ function EntryRow({
       <div className="flex-shrink-0">
         <div className="w-24 h-24 rounded-xl overflow-hidden border bg-muted">
           {entry.artwork_thumbnail_url ? (
-            <img
+            <img loading="lazy" decoding="async"
               src={entry.artwork_thumbnail_url}
               alt={entry.artwork_title}
               className="w-full h-full object-cover group-hover:scale-105 transition-transform"
@@ -917,10 +940,10 @@ function EntryRow({
       <div className="flex gap-1 self-start sm:self-center opacity-70 group-hover:opacity-100 transition-opacity">
         <Tooltip>
           <TooltipTrigger asChild>
-            <Button
+            <Button aria-label="Approve entry"
               variant="ghost"
               size="icon"
-              className="text-success hover:text-success"
+              className="text-success-strong hover:text-success-strong"
               disabled={entry.status === 'approved' || isUpdating}
               onClick={(e) => {
                 e.stopPropagation();
@@ -935,10 +958,10 @@ function EntryRow({
 
         <Tooltip>
           <TooltipTrigger asChild>
-            <Button
+            <Button aria-label="Reject entry"
               variant="ghost"
               size="icon"
-              className="text-destructive hover:text-destructive"
+              className="text-destructive-strong hover:text-destructive-strong"
               disabled={entry.status === 'rejected' || isUpdating}
               onClick={(e) => {
                 e.stopPropagation();
@@ -958,7 +981,7 @@ function EntryRow({
 function StatusBadge({ status }: { status: string }) {
   switch (status) {
     case 'approved':
-      return <Badge className="bg-success">Approved</Badge>;
+      return <Badge className="bg-success-strong">Approved</Badge>;
     case 'rejected':
       return <Badge variant="destructive">Rejected</Badge>;
     case 'winner':
@@ -998,7 +1021,7 @@ function EntryDetailDialog({
           {/* Artwork Preview */}
           <div className="flex-1 bg-black/5 p-8 flex items-center justify-center">
             {entry.artwork_file_url || entry.artwork_thumbnail_url ? (
-              <img
+              <img loading="lazy" decoding="async"
                 src={entry.artwork_file_url || entry.artwork_thumbnail_url}
                 alt={entry.artwork_title}
                 className="max-h-[80vh] max-w-full object-contain rounded-2xl shadow-2xl"
@@ -1039,7 +1062,7 @@ function EntryDetailDialog({
                 <Button
                   onClick={() => onStatusChange(entry.id, 'approved')}
                   disabled={isUpdating}
-                  className="flex-1 bg-success hover:bg-success/90"
+                  className="flex-1 bg-success-strong hover:bg-success/90"
                 >
                   <Check className="mr-2 h-4 w-4" />
                   Approve

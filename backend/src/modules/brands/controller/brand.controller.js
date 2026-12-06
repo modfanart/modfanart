@@ -6,6 +6,7 @@ const BrandPostComment = require('../models/brandPostComment.model');
 const BrandVerificationRequest = require('../models/brandVerificationRequest.model');
 const BrandManager = require('../models/brandManager.model');
 const { uniqueSlug } = require('../../../common/utils/slug.util');
+const { isAdminUser } = require('../../../common/middleware/require-admin');
 
 // Assume these helpers exist
 const {
@@ -147,14 +148,76 @@ async function getBrand(req, res) {
   }
 }
 
+/** Does the signed-in user manage this brand (or administer the platform)? */
+function managesBrand(user, brandId) {
+  if (!user) return false;
+  return (user.brands || []).some((b) => b.id === brandId) || isAdminUser(user);
+}
+
 async function getBrandBySlug(req, res) {
   try {
+    // First pass to learn the id, then decide what this caller may see.
+    const base = await Brand.findBySlug(req.params.slug);
+    if (!base) return res.status(404).json({ error: 'Brand not found' });
+
+    const privileged = managesBrand(req.user, base.id);
+    // Pending / suspended / deactivated brands were public by slug.
+    if (base.status !== 'active' && !privileged) {
+      return res.status(404).json({ error: 'Brand not found' });
+    }
+
     const brand = await Brand.findBySlug(req.params.slug, {
       withArtworks: true,
       withPosts: req.query.withPosts === 'true',
+      publicOnly: !privileged,
     });
 
-    if (!brand) return res.status(404).json({ error: 'Brand not found' });
+    // Brand page stats: contests run, open now, prizes offered, licensed winners.
+    const contests = await db
+      .selectFrom('contests')
+      .select(['id', 'status', 'start_date', 'submission_end_date', 'prizes'])
+      .where('brand_id', '=', brand.id)
+      .where('deleted_at', 'is', null)
+      .where('visibility', '=', 'public')
+      .where('status', '!=', 'draft')
+      .execute();
+    const now = Date.now();
+    const parsePrizes = (p) => {
+      if (Array.isArray(p)) return p;
+      try {
+        const v = JSON.parse(p || '[]');
+        return Array.isArray(v) ? v : [];
+      } catch {
+        return [];
+      }
+    };
+    const winnersRow = contests.length
+      ? await db
+          .selectFrom('contest_entries')
+          .select(sql`count(DISTINCT artwork_id)::int`.as('n'))
+          .where('contest_id', 'in', contests.map((c) => c.id))
+          .where('status', '=', 'winner')
+          .where('licensing_status', '=', 'finalized')
+          .executeTakeFirst()
+      : { n: 0 };
+
+    brand.stats = {
+      contests_count: contests.length,
+      open_contests_count: contests.filter(
+        (c) =>
+          c.status === 'live' &&
+          (!c.start_date || new Date(c.start_date).getTime() <= now) &&
+          (!c.submission_end_date || new Date(c.submission_end_date).getTime() > now)
+      ).length,
+      prizes_offered_usd: contests.reduce(
+        (sum, c) => sum + parsePrizes(c.prizes).reduce((s, p) => s + (Number(p?.amount_usd) || 0), 0),
+        0
+      ),
+      licensed_winners_count: winnersRow?.n ?? 0,
+    };
+    brand.is_manager = privileged;
+
+    if (!privileged) delete brand.verification_request_id;
 
     return res.json(brand);
   } catch (err) {
@@ -620,10 +683,13 @@ async function createBrandPost(req, res) {
 
 async function getBrandPosts(req, res) {
   try {
+    // Drafts: managers always get them (the dashboard's Drafts tab never asked
+    // for them, so it was always empty); everyone else never does. It used to
+    // be ?drafts=true, open to anyone.
     const posts = await BrandPost.findByBrand(req.params.brandId, {
       limit: Number(req.query.limit) || 12,
       offset: Number(req.query.offset) || 0,
-      onlyPublished: req.query.drafts !== 'true',
+      onlyPublished: !managesBrand(req.user, req.params.brandId),
     });
     return res.json(posts);
   } catch (err) {

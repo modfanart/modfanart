@@ -18,7 +18,9 @@ import {
 
 import { useAuth } from '@/store/AuthContext';
 import { useActiveBrand } from '@/hooks/use-active-brand';
+import { useConfirm } from '@/components/ui/confirm-dialog';
 export default function BrandArtworksPage() {
+  const confirm = useConfirm();
   const { user } = useAuth();
   const { brand: activeBrand } = useActiveBrand();
   const brandId = activeBrand?.id ?? '';
@@ -79,8 +81,15 @@ export default function BrandArtworksPage() {
                   <Button
                     variant="destructive"
                     size="sm"
-                    onClick={() => {
-                      if (confirm('Remove this artwork from storefront?')) {
+                    aria-label="Remove from storefront"
+                    onClick={async () => {
+                      if (
+                        await confirm({
+                          title: 'Remove this artwork from your storefront?',
+                          confirmLabel: 'Remove',
+                          destructive: true,
+                        })
+                      ) {
                         removeArtwork({ brandId, artworkId: art.id });
                       }
                     }}

@@ -1,4 +1,5 @@
 'use client';
+import { artistHref } from '@/lib/links';
 
 import { Search, X, Clock } from 'lucide-react';
 import { useEffect, useState, useCallback } from 'react';
@@ -100,7 +101,7 @@ export function SearchModal() {
     const key = encodeURIComponent(item.slug || item.id);
     const href: Record<string, string> = {
       artwork: `/artwork/${item.id}`,
-      user: `/u/${encodeURIComponent(item.slug || item.title)}`,
+      user: artistHref(item.slug || item.title),
       brand: `/brand/${key}`,
       contest: `/contest/${key}`,
       category: `/category/${key}`,
@@ -115,7 +116,7 @@ export function SearchModal() {
   return (
     <>
       {/* Trigger Button */}
-      <Button variant="ghost" size="icon" onClick={() => setOpen(true)}>
+      <Button aria-label="Search" variant="ghost" size="icon" onClick={() => setOpen(true)}>
         <Search className="h-5 w-5" />
       </Button>
 
@@ -135,7 +136,7 @@ export function SearchModal() {
               className="border-0 focus-visible:ring-0 text-base"
             />
 
-            <Button size="icon" variant="ghost" onClick={() => setOpen(false)}>
+            <Button aria-label="Close search" size="icon" variant="ghost" onClick={() => setOpen(false)}>
               <X className="h-4 w-4" />
             </Button>
           </div>
@@ -200,7 +201,7 @@ export function SearchModal() {
                 )}
 
                 {isError && (
-                  <p className="text-center text-destructive py-10">
+                  <p className="text-center text-destructive-strong py-10">
                     Something went wrong. Please try again.
                   </p>
                 )}
@@ -214,7 +215,7 @@ export function SearchModal() {
                         className="flex gap-3 p-3 rounded-lg hover:bg-muted cursor-pointer transition-colors"
                       >
                         {item.image && (
-                          <img
+                          <img loading="lazy" decoding="async"
                             src={item.image}
                             alt={item.title}
                             className="w-12 h-12 rounded-md object-cover flex-shrink-0"

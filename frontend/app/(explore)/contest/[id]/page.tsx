@@ -1,61 +1,76 @@
 'use client';
 
-import Link from 'next/link';
-import Image from 'next/image';
-import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowRight, Share2, Eye, Trophy, Image as ImageIcon } from 'lucide-react';
+import Link from 'next/link';
+import { useParams, useRouter } from 'next/navigation';
+import {
+  ArrowRight,
+  CalendarDays,
+  Check,
+  Clock,
+  Eye,
+  Images,
+  Layers,
+  Lock,
+  Medal,
+  Trophy,
+  Users,
+} from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Card, CardContent } from '@/components/ui/card';
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from '@/components/ui/accordion';
-
-import { Swiper, SwiperSlide } from 'swiper/react';
-import { Autoplay, Navigation } from 'swiper/modules';
-
-import 'swiper/css';
-import 'swiper/css/navigation';
-
+import { Skeleton } from '@/components/ui/skeleton';
+import { cn } from '@/lib/utils';
+import { sanitizeRichHtml } from '@/lib/utils/rich-text';
+import { contestHref } from '@/lib/links';
+import { loginWithReturnTo } from '@/lib/auth/redirect';
+import { PHASE_META, formatPrizePool, getContestPhase, type ContestPhase } from '@/lib/contests/phase';
+import { countdownParts } from '@/lib/explore/deadline';
 import { useAuth } from '@/store/AuthContext';
-import { useGetContestQuery, useGetMyContestEntriesQuery } from '@/services/api/contestsApi';
-import type { Contest } from '@/services/api/contestsApi';
-import { PHASE_META, getContestPhase } from '@/lib/contests/phase';
-import { useToast } from '@/components/ui/use-toast';
+import {
+  useGetContestQuery,
+  useGetContestsByStatusQuery,
+  useGetMyContestEntriesQuery,
+  type ContestDetail,
+} from '@/services/api/contestsApi';
+
+import { FollowBrandButton } from '@/components/brands/follow-brand-button';
+import { NotifyMeButton } from '@/components/contests/notify-me-button';
+import { ShareButton } from '@/components/content/share-button';
+import { SectionNav } from '@/components/content/section-nav';
+import { Lightbox } from '@/components/content/lightbox';
+import { ExploreRail, RailItem } from '@/components/explore/explore-rail';
+import { ContestCard, ContestCardSkeleton } from '@/components/explore/explore-cards';
+
+/**
+ * Contest page, laid out like a Moctale content page:
+ *   backdrop hero (artwork + title + clickable brand/meta chips)
+ *   → actions up front (submit / notify / see winners, share, follow brand)
+ *   → sticky in-page sections (overview, prizes, rules, timeline, references, winners)
+ *   → "more like this" rails.
+ * On desktop the action card stays beside the content; on phones it becomes a
+ * bar pinned to the bottom of the screen.
+ */
 
 const ACTIVE_ENTRY_STATUSES = ['pending', 'approved', 'winner'];
 
-const FALLBACK_HERO = 'https://images.unsplash.com/photo-1557683316-973673baf926?w=1200';
-const FALLBACK_LOGO = '/placeholder.svg?height=32&width=32';
-
-// Accepts "https://...", "http://..." or "/path/..." only.
-// next/image throws "Failed to construct 'URL'" for anything else
-// (objects, "", "undefined", "uploads/a.jpg", etc.).
-const isValidImageSrc = (s: unknown): s is string => {
-  if (typeof s !== 'string') return false;
-  const v = s.trim();
-  if (!v) return false;
-  if (v.startsWith('/')) return true;
+const isImageUrl = (s: unknown): s is string => {
+  if (typeof s !== 'string' || !s.trim()) return false;
+  if (s.startsWith('/')) return true;
   try {
-    const u = new URL(v);
+    const u = new URL(s);
     return u.protocol === 'https:' || u.protocol === 'http:';
   } catch {
     return false;
   }
 };
 
-// Safe parsing for gallery and prizes
-const safeArray = (v: unknown): any[] => {
+const asArray = (v: unknown): any[] => {
   if (Array.isArray(v)) return v;
   if (typeof v === 'string') {
     try {
-      const parsed = JSON.parse(v || '[]');
-      return Array.isArray(parsed) ? parsed : [];
+      const p = JSON.parse(v || '[]');
+      return Array.isArray(p) ? p : [];
     } catch {
       return [];
     }
@@ -63,502 +78,661 @@ const safeArray = (v: unknown): any[] => {
   return [];
 };
 
-export default function ContestDetailPage() {
+const fmtDate = (d?: string | null) =>
+  d ? new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : null;
+
+const ordinal = (n: number) => `${n}${['th', 'st', 'nd', 'rd'][(n % 100 > 10 && n % 100 < 14) || n % 10 > 3 ? 0 : n % 10]}`;
+
+export default function ContestPage() {
   const params = useParams<{ id: string }>();
-  const contestId = params.id;
-  const { user } = useAuth();
-  const role = user?.role?.name;
-
-  let artistBase = '';
-  if (role === 'ARTIST') {
-    const username = user?.username?.trim().toLowerCase();
-    if (username) artistBase = `/dashboard`;
-  }
-
-  // ─────────────────────────────────────────────────────────────
-  // HOOKS
-  // ─────────────────────────────────────────────────────────────
-  const { data, isLoading, isError } = useGetContestQuery(contestId!, {
-    skip: !contestId,
-  });
-
-  const contest = data ?? null;
-
-  // Canonical URL: /contest/<uuid> links switch to /contest/<slug>.
   const router = useRouter();
+  const contestKey = params.id;
+  const { user } = useAuth();
+  const isArtist = user?.role?.name === 'ARTIST';
+
+  const { data: contest, isLoading, isError } = useGetContestQuery(contestKey!, { skip: !contestKey });
+
+  // Canonical URL: /contest/<uuid> becomes /contest/<slug>.
   useEffect(() => {
-    if (contest?.slug && contestId !== contest.slug) {
+    if (contest?.slug && contestKey !== contest.slug) {
       router.replace(`/contest/${contest.slug}`, { scroll: false });
     }
-  }, [contest?.slug, contestId, router]);
+  }, [contest?.slug, contestKey, router]);
 
-  // The route param can be a slug; entry endpoints need the UUID.
-  const { data: myEntriesData } = useGetMyContestEntriesQuery(
+  const { data: myEntries } = useGetMyContestEntriesQuery(
     { contestId: contest?.id ?? '' },
-    { skip: !contest?.id || role !== 'ARTIST' }
+    { skip: !contest?.id || !isArtist }
   );
-  const { toast } = useToast();
 
-  const myEntriesUsed = (myEntriesData?.entries ?? []).filter((entry) =>
-    ACTIVE_ENTRY_STATUSES.includes(entry.entry_status)
-  ).length;
-
-  const maxEntries = contest?.max_entries_per_user ?? 1;
-  const atEntryCap = role === 'ARTIST' && myEntriesUsed >= maxEntries;
-
-  // Normalize gallery: supports string[] and { url: string }[],
-  // and drops anything that isn't a usable image URL.
-  const galleryImages: string[] = safeArray(contest?.gallery)
-    .map((item) => (typeof item === 'string' ? item : item?.url))
-    .filter(isValidImageSrc)
-    .map((s) => s.trim());
-  const prizes = safeArray(contest?.prizes);
-
-  const heroSrc = isValidImageSrc(contest?.hero_image) ? contest!.hero_image! : FALLBACK_HERO;
-  const logoSrc = isValidImageSrc(contest?.brand_logo) ? contest!.brand_logo! : FALLBACK_LOGO;
-
-  // Stable Date (was re-created every render, restarting the countdown timer).
-  const deadlineMs = contest?.submission_end_date
-    ? new Date(contest.submission_end_date).getTime()
-    : 0;
-  const deadline = useMemo(() => new Date(deadlineMs), [deadlineMs]);
-
-  // Same rule the API enforces: only 'live' contests between start and end
-  // accept entries. 'published' used to count as active here, so users were
-  // shown "Submit" and then got a 403 from the server.
-  const phase = contest ? getContestPhase(contest) : 'closed';
-  const phaseMeta = PHASE_META[phase];
-  const isActive = phase === 'open';
-  const isArtist = role === 'ARTIST';
-
-  const handleShare = async () => {
-    const url = window.location.href;
-    try {
-      if (navigator.share) {
-        await navigator.share(contest?.title ? { title: contest.title, url } : { url });
-      } else {
-        await navigator.clipboard.writeText(url);
-        toast({ title: 'Link copied', description: 'Contest link copied to clipboard.' });
-      }
-    } catch {
-      /* user cancelled share sheet */
-    }
-  };
-
-  const [timeLeft, setTimeLeft] = useState({
-    days: '00',
-    hours: '00',
-    minutes: '00',
-    seconds: '00',
-    done: false,
-  });
-
-  // Countdown timer — ticks immediately (no 1s flash of "closed"/00s).
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
-    if (!isActive) {
-      setTimeLeft((t) => ({ ...t, done: true }));
-      return;
-    }
+    const t = setInterval(() => setNow(Date.now()), 30_000);
+    return () => clearInterval(t);
+  }, []);
 
-    let interval: ReturnType<typeof setInterval> | undefined;
-    const tick = () => {
-      const diff = deadline.getTime() - Date.now();
-      if (diff <= 0) {
-        if (interval) clearInterval(interval);
-        setTimeLeft({ days: '00', hours: '00', minutes: '00', seconds: '00', done: true });
-        return;
-      }
-      const pad = (n: number) => String(n).padStart(2, '0');
-      setTimeLeft({
-        days: pad(Math.floor(diff / 86_400_000)),
-        hours: pad(Math.floor((diff / 3_600_000) % 24)),
-        minutes: pad(Math.floor((diff / 60_000) % 60)),
-        seconds: pad(Math.floor((diff / 1000) % 60)),
-        done: false,
-      });
-    };
-
-    tick();
-    interval = setInterval(tick, 1000);
-    return () => clearInterval(interval);
-  }, [isActive, deadline]);
-
-  // Prize formatting (USD only)
-  const formatPrizePool = (prizeList: any[] = []) => {
-    if (!prizeList.length) return 'TBA';
-    const total = prizeList.reduce((sum, p) => sum + (Number(p.amount_usd) || 0), 0);
-    return total > 0 ? `$${total.toLocaleString('en-US')}` : 'TBA';
-  };
-
-  const topPrize = prizes.find((p: any) => p.rank === 1);
-  const topPrizeText = topPrize?.amount_usd
-    ? `$${Number(topPrize.amount_usd).toLocaleString('en-US')}`
-    : 'TBA';
-
-  const storefrontUrl = contest?.brand_id ? `/marketplace/storefront/${contest.brand_id}` : '#';
-
-  // ─────────────────────────────────────────────────────────────
-  // LOADING & ERROR STATES
-  // ─────────────────────────────────────────────────────────────
-  if (isLoading) {
-    return (
-      <div className="container py-20 flex flex-col items-center justify-center gap-4 min-h-[60vh]">
-        <div className="h-12 w-12 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-        <p className="text-muted-foreground">Loading contest details…</p>
-      </div>
-    );
-  }
+  if (isLoading) return <ContestPageSkeleton />;
 
   if (isError || !contest) {
     return (
-      <div className="container py-20 text-center min-h-[60vh]">
-        <h1 className="text-3xl font-bold tracking-tight">Contest Not Found</h1>
-        <p className="mt-4 text-muted-foreground">
-          The contest you're looking for doesn't exist, has ended, or was removed.
+      <div className="container flex min-h-[60vh] flex-col items-center justify-center gap-4 py-20 text-center">
+        <Trophy className="h-10 w-10 text-muted-foreground" aria-hidden="true" />
+        <h1 className="text-2xl font-bold">Contest not found</h1>
+        <p className="max-w-md text-muted-foreground">
+          It may have been removed, or the link is wrong. Plenty of others are open right now.
         </p>
-        <Link href="/explore/contests" className="mt-8 inline-block">
-          <Button>← Back to Opportunities</Button>
-        </Link>
+        <Button asChild>
+          <Link href="/explore/contests">Browse contests</Link>
+        </Button>
       </div>
     );
   }
 
-  // ─────────────────────────────────────────────────────────────
-  // MAIN RENDER
-  // ─────────────────────────────────────────────────────────────
   return (
-    <div className="min-h-screen bg-background">
-      {/* Hero Section with Gallery Support */}
-      <div className="relative w-full overflow-hidden aspect-[21/7] md:aspect-[21/6]">
-        <Swiper
-          modules={[Autoplay, Navigation]}
-          autoplay={{ delay: 5000, disableOnInteraction: false }}
-          loop
-          navigation
-          className="h-full"
-        >
-          {/* Hero Image */}
-          <SwiperSlide>
-            <img
-              loading="lazy"
-              alt={contest.title}
-              src={heroSrc}
-              className="w-full h-full object-cover"
-            />
-          </SwiperSlide>
+    <ContestContent
+      contest={contest}
+      now={now}
+      user={!!user}
+      isArtist={isArtist}
+      entriesUsed={(myEntries?.entries ?? []).filter((e) => ACTIVE_ENTRY_STATUSES.includes(e.entry_status)).length}
+      lightboxIndex={lightboxIndex}
+      setLightboxIndex={setLightboxIndex}
+    />
+  );
+}
 
-          {/* Gallery Images */}
-          {galleryImages.map((url, index) => (
-            <SwiperSlide key={`${url}-${index}`}>
-              <img
-                loading="lazy"
-                alt={`Gallery ${index + 1}`}
-                src={url}
-                className="w-full h-full object-cover"
-              />
-            </SwiperSlide>
-          ))}
-        </Swiper>
-      </div>
+function ContestContent({
+  contest,
+  now,
+  user,
+  isArtist,
+  entriesUsed,
+  lightboxIndex,
+  setLightboxIndex,
+}: {
+  contest: ContestDetail;
+  now: number;
+  user: boolean;
+  isArtist: boolean;
+  entriesUsed: number;
+  lightboxIndex: number | null;
+  setLightboxIndex: (i: number | null) => void;
+}) {
+  const phase = getContestPhase(contest, now);
+  const meta = PHASE_META[phase];
+  const brand = contest.brand ?? (contest.brand_name ? {
+    id: contest.brand_id,
+    name: contest.brand_name,
+    slug: contest.brand_slug ?? '',
+    logo_url: contest.brand_logo ?? null,
+    banner_url: null,
+    followers_count: 0,
+  } : null);
 
-      {/* Main Content */}
-      <div className="container max-w-7xl mx-auto px-4 py-10 md:py-16">
-        {/* Header */}
-        <div className="mb-8 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-6">
-          <div>
-            <h1 className="text-3xl md:text-4xl font-bold tracking-tight">{contest.title}</h1>
-            <div className="mt-3 flex flex-wrap items-center gap-4 text-sm">
-              <Link
-                href={storefrontUrl}
-                className="flex items-center gap-2 hover:opacity-80 transition-opacity"
-              >
-                <div className="relative h-8 w-8 rounded-full overflow-hidden border bg-muted">
-                  <Image
-                    src={logoSrc}
-                    alt={contest.brand_name || 'Organizer'}
-                    fill
-                    sizes="32px"
-                    className="object-cover"
-                    unoptimized
-                  />
-                </div>
-                <span className="font-medium">{contest.brand_name || 'Organizer'}</span>
-              </Link>
+  const prizes = useMemo(
+    () => [...asArray(contest.prizes)].sort((a, b) => (a.rank ?? 99) - (b.rank ?? 99)),
+    [contest.prizes]
+  );
+  const hero = isImageUrl(contest.hero_image) ? contest.hero_image : null;
+  const references: string[] = asArray(contest.gallery)
+    .map((g) => (typeof g === 'string' ? g : g?.url))
+    .filter(isImageUrl);
+  const lightboxImages = [
+    ...(hero ? [{ src: hero, alt: contest.title }] : []),
+    ...references.map((src, i) => ({ src, alt: `${contest.title} reference ${i + 1}` })),
+  ];
+  const winners = contest.winners ?? [];
+  const maxEntries = contest.max_entries_per_user ?? 1;
+  const atCap = isArtist && entriesUsed >= maxEntries;
+  const description = sanitizeRichHtml(contest.description);
+  const rules = sanitizeRichHtml(contest.rules);
 
-              <Badge variant={phaseMeta.badge} className="text-sm">
-                {phaseMeta.label}
-              </Badge>
+  const sections = [
+    { id: 'overview', label: 'Overview' },
+    ...(prizes.length ? [{ id: 'prizes', label: 'Prizes' }] : []),
+    { id: 'rules', label: 'Rules' },
+    { id: 'timeline', label: 'Timeline' },
+    ...(references.length ? [{ id: 'references', label: 'References' }] : []),
+    ...(phase === 'completed' || winners.length ? [{ id: 'winners', label: 'Winners' }] : []),
+  ];
 
-              <div className="flex items-center gap-1.5 text-muted-foreground">
-                <Eye className="h-4 w-4" />
-                <span>{contest.view_count ?? '—'} views</span>
-              </div>
-            </div>
-          </div>
+  const action = (
+    <PrimaryAction
+      contest={contest}
+      phase={phase}
+      user={user}
+      isArtist={isArtist}
+      atCap={atCap}
+      hasWinners={winners.length > 0}
+    />
+  );
 
-          <div className="flex gap-3">
-            {/* Share used to do nothing; "Save" had no backend and was removed. */}
-            <Button variant="outline" size="sm" onClick={handleShare}>
-              <Share2 className="mr-2 h-4 w-4" />
-              Share
-            </Button>
-          </div>
-        </div>
-
-        {/* Highlight Box */}
-        <Card className="mb-12 border-primary/20 bg-gradient-to-br from-primary/5 via-background to-primary/5">
-          <CardContent className="p-8 md:p-10">
-            <h2 className="text-2xl md:text-3xl font-black uppercase tracking-wide mb-4">
-              Your Chance to Create Official Merch!
-            </h2>
-            <p className="text-lg text-muted-foreground mb-6">
-              Submit your best original artwork for this contest — selected designs may be licensed,
-              produced as merchandise, and sold worldwide.
-            </p>
-
-            <div className="grid md:grid-cols-3 gap-6">
-              <div className="bg-primary/10 rounded-xl p-6 text-center">
-                <div className="text-4xl font-black text-primary">{prizes.length || '?'}</div>
-                <p className="mt-2 text-sm uppercase tracking-wide text-muted-foreground">
-                  Winners Selected
-                </p>
-              </div>
-              <div className="bg-primary/10 rounded-xl p-6 text-center">
-                <div className="text-4xl font-black text-primary">{formatPrizePool(prizes)}</div>
-                <p className="mt-2 text-sm uppercase tracking-wide text-muted-foreground">
-                  Prize Pool (USD)
-                </p>
-              </div>
-              <div className="bg-muted/50 rounded-xl p-6">
-                <p className="font-semibold uppercase tracking-wide mb-3">What You Can Win</p>
-                <ul className="space-y-2 text-sm">
-                  <li>• Cash prizes (up to {topPrizeText})</li>
-                  <li>• Official licensing opportunity</li>
-                  <li>• Merch production & exposure</li>
-                </ul>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Gallery Section */}
-        {galleryImages.length > 0 && (
-          <div className="mb-12">
-            <h3 className="text-2xl font-bold mb-6 flex items-center gap-2">
-              <ImageIcon className="h-6 w-6" />
-              Contest Gallery
-            </h3>
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-              {galleryImages.map((url, index) => (
-                <div
-                  key={`${url}-${index}`}
-                  className="relative aspect-video rounded-xl overflow-hidden border"
-                >
-                  {/* unoptimized: gallery URLs are user-supplied, so no host allowlist needed.
-                      Remove it if you configure images.remotePatterns in next.config. */}
-                  <Image
-                    src={url}
-                    alt={`Gallery image ${index + 1}`}
-                    fill
-                    sizes="(min-width: 1024px) 25vw, (min-width: 768px) 33vw, 50vw"
-                    className="object-cover hover:scale-105 transition-transform duration-300"
-                    unoptimized
-                  />
-                </div>
-              ))}
-            </div>
-          </div>
+  return (
+    <div className="pb-28 lg:pb-0">
+      {/* ── Backdrop hero ─────────────────────────────────────────── */}
+      <section className="relative overflow-hidden bg-inverse text-inverse-foreground">
+        {hero && (
+          <img
+            src={hero}
+            alt=""
+            aria-hidden="true"
+            className="absolute inset-0 h-full w-full scale-110 object-cover opacity-35 blur-2xl"
+          />
         )}
+        <div className="absolute inset-0 bg-gradient-to-b from-inverse/40 via-inverse/70 to-inverse" />
 
-        {/* Content Sections */}
-        <div className="space-y-12">
-          {/* Overview */}
-          <div className="space-y-8">
-            <h3 className="text-2xl font-bold">Contest Overview</h3>
-            {/* NOTE: sanitize (e.g. DOMPurify) if non-admins can write this field. */}
-            <div
-              className="prose max-w-none dark:prose-invert"
-              dangerouslySetInnerHTML={{ __html: contest.description || '' }}
-            />
-            {(!contest.description || contest.description.trim() === '') && (
-              <p className="text-muted-foreground italic">Detailed description coming soon.</p>
-            )}
-          </div>
-
-          {/* Prizes Section */}
-          <div className="space-y-6">
-            <h3 className="text-2xl font-bold flex items-center gap-2">
-              <Trophy className="h-6 w-6" /> Prizes
-            </h3>
-            {prizes.length > 0 ? (
-              <div className="space-y-4">
-                {[...prizes]
-                  .sort((a: any, b: any) => a.rank - b.rank)
-                  .map((prize: any) => (
-                    <div
-                      key={prize.rank}
-                      className="flex items-center justify-between rounded-lg border p-6 bg-card"
-                    >
-                      <div className="flex items-center gap-4">
-                        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary font-bold text-xl">
-                          {prize.rank}
-                        </div>
-                        <div>
-                          <p className="font-semibold">
-                            {prize.rank === 1
-                              ? 'Grand Prize'
-                              : `${prize.rank}${['st', 'nd', 'rd'][prize.rank - 2] || 'th'} Place`}
-                          </p>
-                          <p className="text-sm text-muted-foreground">
-                            {prize.description || prize.type}
-                          </p>
-                        </div>
-                      </div>
-
-                      {prize.amount_usd && (
-                        <p className="text-3xl font-bold text-success">
-                          ${Number(prize.amount_usd).toLocaleString('en-US')}
-                        </p>
-                      )}
-                    </div>
-                  ))}
-              </div>
+        <div className="container relative grid gap-8 px-4 pb-8 pt-[calc(var(--nav-h)+1.5rem)] md:grid-cols-[minmax(0,1fr)_minmax(0,420px)] md:items-center md:px-6 md:pb-12 md:pt-[calc(var(--nav-h)+2.5rem)]">
+          {/* Artwork (tap to zoom) */}
+          <button
+            type="button"
+            onClick={() => lightboxImages.length && setLightboxIndex(0)}
+            className="group relative order-first aspect-video overflow-hidden rounded-2xl bg-white/5 shadow-2xl ring-1 ring-white/10 md:order-last"
+            aria-label={hero ? 'View contest artwork full screen' : undefined}
+            disabled={!hero}
+          >
+            {hero ? (
+              <img src={hero} alt={contest.title} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" />
             ) : (
-              <p className="text-muted-foreground">Prize details will be announced soon.</p>
+              <span className="flex h-full items-center justify-center">
+                <Trophy className="h-14 w-14 text-white/40" aria-hidden="true" />
+              </span>
             )}
-          </div>
+            {references.length > 0 && (
+              <span className="absolute bottom-3 right-3 inline-flex items-center gap-1 rounded-full bg-black/60 px-2.5 py-1 text-xs">
+                <Images className="h-3.5 w-3.5" aria-hidden="true" /> {references.length + (hero ? 1 : 0)}
+              </span>
+            )}
+          </button>
 
-          {/* Rules */}
-          <div className="space-y-6">
-            <h3 className="text-2xl font-bold">Contest Rules</h3>
-            <div className="prose max-w-none dark:prose-invert">
-              {contest.rules ? (
-                <div dangerouslySetInnerHTML={{ __html: contest.rules }} />
-              ) : (
-                <ul className="space-y-3 list-disc pl-5">
-                  <li>Artwork must be 100% original — no AI, tracing, or copied content</li>
-                  <li>
-                    Maximum {contest.max_entries_per_user ?? '—'} entries per participant
-                    {role === 'ARTIST' && ` (you've used ${myEntriesUsed} of ${maxEntries})`}
-                  </li>
-                  <li>No NSFW, violent, hateful, or brand-damaging content</li>
-                  <li>
-                    Submissions close on{' '}
-                    {deadline.toLocaleDateString('en-US', { dateStyle: 'long' })}
-                  </li>
-                </ul>
+          <div className="space-y-5">
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge variant={meta.badge}>{meta.label}</Badge>
+              {typeof contest.view_count === 'number' && contest.view_count > 0 && (
+                <span className="inline-flex items-center gap-1 text-xs text-inverse-muted">
+                  <Eye className="h-3.5 w-3.5" aria-hidden="true" /> {contest.view_count.toLocaleString()} views
+                </span>
               )}
             </div>
-          </div>
 
-          {/* Timeline */}
-          <div className="space-y-6">
-            <h3 className="text-2xl font-bold">Timeline</h3>
-            <Card>
-              <CardContent className="p-6">
-                <ul className="space-y-4">
-                  <li className="flex justify-between">
-                    <span className="font-medium">Submissions Open</span>
-                    <span>Now</span>
-                  </li>
-                  <li className="flex justify-between">
-                    <span className="font-medium">Submission Deadline</span>
-                    <span>{deadline.toLocaleDateString('en-US', { dateStyle: 'long' })}</span>
-                  </li>
-                  <li className="flex justify-between">
-                    <span className="font-medium">Winners Announced</span>
-                    <span>Shortly after deadline</span>
-                  </li>
-                </ul>
-              </CardContent>
-            </Card>
+            <h1 className="text-3xl font-extrabold leading-tight md:text-5xl text-balance">{contest.title}</h1>
+
+            {brand && (
+              <div className="flex flex-wrap items-center gap-3">
+                <Link
+                  href={brand.slug ? `/brand/${brand.slug}` : '#'}
+                  className="group inline-flex items-center gap-2.5"
+                >
+                  <span className="h-9 w-9 overflow-hidden rounded-full bg-white/10 ring-1 ring-white/20">
+                    {brand.logo_url && <img src={brand.logo_url} alt="" className="h-full w-full object-cover" />}
+                  </span>
+                  <span>
+                    <span className="block text-xs text-inverse-muted">Official contest by</span>
+                    <span className="font-semibold group-hover:underline">{brand.name}</span>
+                  </span>
+                </Link>
+                {brand.id && (
+                  <FollowBrandButton
+                    brandId={brand.id}
+                    brandName={brand.name}
+                    className="rounded-full"
+                    variantWhenFollowing="secondary"
+                  />
+                )}
+              </div>
+            )}
+
+            {/* Meta chips — every one of them goes somewhere */}
+            <ul className="flex flex-wrap gap-2 text-sm">
+              <MetaChip icon={Trophy}>{formatPrizePool(prizes)} prize pool</MetaChip>
+              <MetaChip icon={Users}>{(contest.entry_count ?? 0).toLocaleString()} entries</MetaChip>
+              {phase === 'upcoming' ? (
+                <MetaChip icon={CalendarDays}>Opens {fmtDate(contest.start_date)}</MetaChip>
+              ) : (
+                <MetaChip icon={Clock}>
+                  {phase === 'open' ? 'Closes' : 'Closed'} {fmtDate(contest.submission_end_date)}
+                </MetaChip>
+              )}
+              <MetaChip icon={Layers}>Up to {maxEntries} {maxEntries === 1 ? 'entry' : 'entries'} each</MetaChip>
+              {(contest.categories ?? []).map((c) => (
+                <li key={c.id}>
+                  <Link
+                    href={`/gallery?category=${encodeURIComponent(c.slug)}`}
+                    className="inline-flex items-center rounded-full border border-white/20 px-3 py-1 hover:bg-white/10"
+                  >
+                    {c.name}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+
+            {/* Phone/tablet: actions right here, under the title */}
+            <div className="flex flex-wrap items-center gap-2 lg:hidden">
+              <ShareButton title={contest.title} variant="outline" className="rounded-full border-white/30 bg-transparent text-inverse-foreground hover:bg-white/10" />
+            </div>
           </div>
         </div>
+      </section>
 
-        {/* Countdown */}
-        <div className="mt-16 rounded-2xl bg-gradient-to-br from-primary/10 to-primary/5 p-8 md:p-12 text-center">
-          <h3 className="text-2xl md:text-3xl font-bold mb-3">Submission Deadline</h3>
-          <p className="text-lg text-muted-foreground mb-8">
-            Entries close on{' '}
-            <strong>{deadline.toLocaleDateString('en-US', { dateStyle: 'long' })}</strong>
-          </p>
+      {/* ── Body ──────────────────────────────────────────────────── */}
+      <div className="container grid gap-10 px-4 py-8 md:px-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="min-w-0 space-y-12">
+          <SectionNav sections={sections} />
 
-          {!timeLeft.done ? (
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 max-w-md mx-auto">
-              {['days', 'hours', 'minutes', 'seconds'].map((unit) => (
-                <div
-                  key={unit}
-                  className="bg-background/80 backdrop-blur-sm rounded-xl p-6 shadow-sm border"
-                >
-                  <div className="text-4xl md:text-5xl font-black">
-                    {timeLeft[unit as keyof typeof timeLeft]}
-                  </div>
-                  <div className="mt-2 text-sm uppercase tracking-wider text-muted-foreground">
-                    {unit}
-                  </div>
-                </div>
-              ))}
+          <Section id="overview" title="Overview">
+            {description ? (
+              <div className="rich-text" dangerouslySetInnerHTML={{ __html: description }} />
+            ) : (
+              <p className="text-muted-foreground">
+                {brand?.name ?? 'The brand'} hasn't added a brief yet. Check the rules and references below.
+              </p>
+            )}
+            <div className="mt-6 grid gap-3 sm:grid-cols-3">
+              <WinCard title="Cash prizes" body={prizes.length ? `${formatPrizePool(prizes)} across ${prizes.length} ${prizes.length === 1 ? 'winner' : 'winners'}` : 'Announced by the brand'} />
+              <WinCard title="Official licensing" body="Winning designs are licensed by the brand, with royalties." />
+              <WinCard title="Real merch" body="Selected art can be produced and sold as official products." />
             </div>
-          ) : phase === 'upcoming' ? (
-            <p className="text-2xl font-semibold text-info">
-              Submissions open{' '}
-              {contest.start_date
-                ? new Date(contest.start_date).toLocaleDateString('en-US', { dateStyle: 'long' })
-                : 'soon'}
-              .
-            </p>
-          ) : (
-            <p className="text-2xl font-semibold text-destructive">Submissions are now closed.</p>
+          </Section>
+
+          {prizes.length > 0 && (
+            <Section id="prizes" title="Prizes">
+              <ol className="grid gap-3 sm:grid-cols-3">
+                {prizes.map((p: any, i: number) => (
+                  <li
+                    key={`${p.rank}-${i}`}
+                    className={cn(
+                      'rounded-2xl border p-5',
+                      p.rank === 1 ? 'border-primary/40 bg-primary-subtle sm:col-span-3 md:col-span-1' : 'bg-card'
+                    )}
+                  >
+                    <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+                      <Medal className={cn('h-4 w-4', p.rank === 1 ? 'text-primary' : 'text-muted-foreground')} aria-hidden="true" />
+                      {p.rank === 1 ? 'Grand prize' : `${ordinal(Number(p.rank) || i + 1)} place`}
+                    </div>
+                    <p className="mt-2 text-2xl font-bold">
+                      {p.amount_usd ? `$${Number(p.amount_usd).toLocaleString('en-US')}` : p.type ?? 'Prize'}
+                    </p>
+                    {p.description && <p className="mt-1 text-sm text-muted-foreground">{p.description}</p>}
+                  </li>
+                ))}
+              </ol>
+            </Section>
+          )}
+
+          <Section id="rules" title="Rules">
+            {rules ? (
+              <div className="rich-text" dangerouslySetInnerHTML={{ __html: rules }} />
+            ) : (
+              <ul className="space-y-2.5">
+                {[
+                  'Your artwork must be 100% original: no AI generation, tracing or copied work.',
+                  `Up to ${maxEntries} ${maxEntries === 1 ? 'entry' : 'entries'} per artist${isArtist ? ` (you've used ${entriesUsed})` : ''}.`,
+                  'No NSFW, violent, hateful or brand-damaging content.',
+                  `Entries close ${fmtDate(contest.submission_end_date) ?? 'at the deadline'}.`,
+                ].map((r) => (
+                  <li key={r} className="flex gap-2.5">
+                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-success-strong" aria-hidden="true" />
+                    <span>{r}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Section>
+
+          <Section id="timeline" title="Timeline">
+            <Timeline contest={contest} phase={phase} />
+          </Section>
+
+          {references.length > 0 && (
+            <Section id="references" title="Brand references" subtitle="Official material to work from. Tap to zoom.">
+              <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+                {references.map((src, i) => (
+                  <button
+                    key={`${src}-${i}`}
+                    type="button"
+                    onClick={() => setLightboxIndex(i + (hero ? 1 : 0))}
+                    className="group aspect-video overflow-hidden rounded-xl border bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    aria-label={`View reference ${i + 1} full screen`}
+                  >
+                    <img src={src} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105" />
+                  </button>
+                ))}
+              </div>
+            </Section>
+          )}
+
+          {(phase === 'completed' || winners.length > 0) && (
+            <Section id="winners" title="Winners">
+              {winners.length ? (
+                <ol className="grid grid-cols-2 gap-4 md:grid-cols-3">
+                  {winners.map((w) => (
+                    <li key={w.artwork_id}>
+                      <Link href={`/artwork/${w.artwork_id}`} className="group block">
+                        <div className="relative aspect-[4/5] overflow-hidden rounded-xl bg-muted">
+                          {(w.thumbnail_url || w.file_url) && (
+                            <img src={(w.thumbnail_url || w.file_url)!} alt={w.title} loading="lazy" className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105" />
+                          )}
+                          {w.rank && (
+                            <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-full bg-primary px-2.5 py-0.5 text-xs font-semibold text-primary-foreground">
+                              <Medal className="h-3 w-3" aria-hidden="true" /> {ordinal(w.rank)}
+                            </span>
+                          )}
+                        </div>
+                        <p className="mt-2 line-clamp-1 font-medium">{w.title}</p>
+                        {w.creator_username && <p className="text-sm text-muted-foreground">@{w.creator_username}</p>}
+                      </Link>
+                    </li>
+                  ))}
+                </ol>
+              ) : (
+                <p className="rounded-xl border bg-muted/40 p-5 text-muted-foreground">
+                  Winners have been picked. Their artwork appears here once {brand?.name ?? 'the brand'} finishes licensing it.
+                </p>
+              )}
+            </Section>
           )}
         </div>
 
-        {/* Submit CTA - Now correctly respects isActive */}
-        <Card className="mt-16 border-2 border-primary/30 bg-primary/5">
-          <CardContent className="p-10 md:p-16 text-center">
-            {/* Guests used to be linked to /my-artworks/new (404) and fans to an
-                artist-only flow. Each audience now gets the right action. */}
-            {!isActive ? (
-              <Button disabled size="lg" className="w-full max-w-md h-14 text-lg">
-                {phase === 'upcoming' ? 'Submissions open soon' : 'Submissions closed'}
-              </Button>
-            ) : !user ? (
-              <Button asChild size="lg" className="w-full max-w-md h-14 text-lg">
-                <Link href={`/login?from=${encodeURIComponent(`/contest/${contestId}`)}`}>
-                  Log in to submit
-                  <ArrowRight className="ml-3 h-5 w-5" />
-                </Link>
-              </Button>
-            ) : !isArtist ? (
-              <Button disabled size="lg" className="w-full max-w-md h-14 text-lg">
-                Artist account required
-              </Button>
-            ) : atEntryCap ? (
-              <Button disabled size="lg" className="w-full max-w-md h-14 text-lg">
-                You've used all {maxEntries} entries
-              </Button>
-            ) : (
-              <Button asChild size="lg" className="w-full max-w-md h-14 text-lg">
-                <Link href={`${artistBase}/artworks/new?contest=${contest.id}`}>
-                  Submit Your Artwork
-                  <ArrowRight className="ml-3 h-5 w-5" />
-                </Link>
-              </Button>
+        {/* Desktop action card */}
+        <aside className="hidden lg:block">
+          <div className="sticky top-[calc(var(--nav-h)+1rem)] space-y-4 rounded-2xl border bg-card p-5 shadow-sm">
+            <div>
+              <p className="text-sm text-muted-foreground">Prize pool</p>
+              <p className="text-3xl font-bold text-accent-foreground">{formatPrizePool(prizes)}</p>
+            </div>
+            <Countdown contest={contest} phase={phase} now={now} />
+            {action}
+            {isArtist && phase === 'open' && (
+              <p className="text-center text-xs text-muted-foreground">
+                {entriesUsed} of {maxEntries} {maxEntries === 1 ? 'entry' : 'entries'} used
+              </p>
             )}
-            <p className="mt-4 text-sm text-muted-foreground">
-              {!isActive
-                ? phase === 'upcoming'
-                  ? 'This contest has been announced but is not accepting entries yet.'
-                  : 'The submission period has ended.'
-                : !user
-                  ? 'Create a free artist account or log in to enter.'
-                  : !isArtist
-                    ? 'Only artist accounts can submit entries to contests.'
-                    : atEntryCap
-                      ? `You've reached the maximum of ${maxEntries} entries for this contest.`
-                      : `You've used ${myEntriesUsed} of ${maxEntries} entries.`}
+            <div className="flex gap-2 border-t pt-4">
+              <ShareButton title={contest.title} className="flex-1" />
+            </div>
+          </div>
+        </aside>
+      </div>
+
+      <MoreContests contest={contest} brandName={brand?.name} />
+
+      {/* Phone action bar (sits above the bottom nav for signed-in users) */}
+      <div
+        className={cn(
+          'fixed inset-x-0 z-40 border-t bg-background/95 px-4 py-3 backdrop-blur lg:hidden',
+          user ? 'bottom-[calc(4rem+env(safe-area-inset-bottom))] md:bottom-0' : 'bottom-0 pb-[calc(0.75rem+env(safe-area-inset-bottom))]'
+        )}
+      >
+        <div className="flex items-center gap-3">
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-semibold">{formatPrizePool(prizes)}</p>
+            <p className="truncate text-xs text-muted-foreground">
+              {phase === 'open'
+                ? `Closes ${fmtDate(contest.submission_end_date)}`
+                : phase === 'upcoming'
+                  ? `Opens ${fmtDate(contest.start_date)}`
+                  : meta.label}
             </p>
-          </CardContent>
-        </Card>
+          </div>
+          <div className="shrink-0">{action}</div>
+        </div>
+      </div>
+
+      <Lightbox
+        images={lightboxImages}
+        index={lightboxIndex}
+        onIndexChange={setLightboxIndex}
+        onClose={() => setLightboxIndex(null)}
+      />
+    </div>
+  );
+}
+
+/* ── Pieces ────────────────────────────────────────────────────────── */
+
+function MetaChip({ icon: Icon, children }: { icon: React.ElementType; children: React.ReactNode }) {
+  return (
+    <li className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1">
+      <Icon className="h-3.5 w-3.5 text-inverse-muted" aria-hidden="true" />
+      {children}
+    </li>
+  );
+}
+
+function Section({
+  id,
+  title,
+  subtitle,
+  children,
+}: {
+  id: string;
+  title: string;
+  subtitle?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section id={id} aria-labelledby={`${id}-h`} className="scroll-mt-[calc(var(--nav-h)+4rem)]">
+      <h2 id={`${id}-h`} className="text-xl font-bold md:text-2xl">
+        {title}
+      </h2>
+      {subtitle && <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>}
+      <div className="mt-4">{children}</div>
+    </section>
+  );
+}
+
+function WinCard({ title, body }: { title: string; body: string }) {
+  return (
+    <div className="rounded-xl border bg-card p-4">
+      <p className="font-semibold">{title}</p>
+      <p className="mt-1 text-sm text-muted-foreground">{body}</p>
+    </div>
+  );
+}
+
+function Countdown({ contest, phase, now }: { contest: ContestDetail; phase: ContestPhase; now: number }) {
+  const target = phase === 'open' ? contest.submission_end_date : phase === 'upcoming' ? contest.start_date : null;
+  if (!target) return null;
+  const left = countdownParts(target, now);
+  return (
+    <div>
+      <p className="mb-2 text-sm text-muted-foreground">{phase === 'open' ? 'Time left to enter' : 'Opens in'}</p>
+      <div className="grid grid-cols-3 gap-2" aria-live="off">
+        {[
+          [left.days, 'days'],
+          [left.hours, 'hrs'],
+          [left.minutes, 'min'],
+        ].map(([v, l]) => (
+          <div key={l as string} className="rounded-lg bg-muted px-2 py-2 text-center">
+            <div className="text-2xl font-bold tabular-nums leading-none">{String(v).padStart(2, '0')}</div>
+            <div className="mt-1 text-[11px] uppercase tracking-wide text-muted-foreground">{l}</div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** The one thing to do on this contest right now, for this visitor. */
+function PrimaryAction({
+  contest,
+  phase,
+  user,
+  isArtist,
+  atCap,
+  hasWinners,
+}: {
+  contest: ContestDetail;
+  phase: ContestPhase;
+  user: boolean;
+  isArtist: boolean;
+  atCap: boolean;
+  hasWinners: boolean;
+}) {
+  const full = 'w-full rounded-full';
+  if (phase === 'upcoming') {
+    return <NotifyMeButton contestId={contest.id} contestTitle={contest.title} size="lg" className={full} label="Notify me when it opens" />;
+  }
+  if (phase === 'open') {
+    if (!user) {
+      return (
+        <Button asChild size="lg" className={full}>
+          <Link href={loginWithReturnTo(contestHref(contest))}>
+            Log in to enter <ArrowRight className="ml-1 h-4 w-4" aria-hidden="true" />
+          </Link>
+        </Button>
+      );
+    }
+    if (!isArtist) {
+      return (
+        <Button size="lg" variant="outline" className={full} disabled>
+          <Lock className="h-4 w-4" aria-hidden="true" /> Artist accounts only
+        </Button>
+      );
+    }
+    if (atCap) {
+      return (
+        <Button size="lg" variant="outline" className={full} disabled>
+          All entries used
+        </Button>
+      );
+    }
+    return (
+      <Button asChild size="lg" className={full}>
+        <Link href={`/dashboard/artworks/new?contest=${contest.id}`}>
+          Submit your art <ArrowRight className="ml-1 h-4 w-4" aria-hidden="true" />
+        </Link>
+      </Button>
+    );
+  }
+  if (hasWinners) {
+    return (
+      <Button asChild size="lg" className={full}>
+        <a href="#winners">
+          <Trophy className="h-4 w-4" aria-hidden="true" /> See the winners
+        </a>
+      </Button>
+    );
+  }
+  return (
+    <Button size="lg" variant="outline" className={full} disabled>
+      {phase === 'judging' ? 'Judging in progress' : 'Entries closed'}
+    </Button>
+  );
+}
+
+function Timeline({ contest, phase }: { contest: ContestDetail; phase: ContestPhase }) {
+  // Which step is "now".
+  const current = phase === 'upcoming' ? 0 : phase === 'open' ? 1 : phase === 'completed' ? 4 : 2;
+  const steps = [
+    { label: 'Entries open', date: fmtDate(contest.start_date) },
+    { label: 'Entries close', date: fmtDate(contest.submission_end_date) },
+    { label: 'Judging', date: contest.judging_end_date ? `Ends ${fmtDate(contest.judging_end_date)}` : 'After entries close' },
+    { label: 'Winners announced', date: contest.winner_announced ? 'Announced' : 'Shortly after judging' },
+  ];
+  return (
+    <ol className="relative space-y-6 border-l-2 border-muted pl-6">
+      {steps.map((s, i) => {
+        const state = i < current ? 'done' : i === current ? 'now' : 'next';
+        return (
+          <li key={s.label} className="relative">
+            <span
+              className={cn(
+                'absolute -left-[33px] top-0.5 flex h-4 w-4 items-center justify-center rounded-full border-2',
+                state === 'done' && 'border-primary bg-primary',
+                state === 'now' && 'border-primary bg-background ring-4 ring-primary/20',
+                state === 'next' && 'border-muted bg-background'
+              )}
+              aria-hidden="true"
+            >
+              {state === 'done' && <Check className="h-2.5 w-2.5 text-primary-foreground" />}
+            </span>
+            <p className={cn('font-medium', state === 'next' && 'text-muted-foreground')}>
+              {s.label}
+              {state === 'now' && <span className="ml-2 rounded-full bg-primary-subtle px-2 py-0.5 text-xs text-accent-foreground">Now</span>}
+            </p>
+            {s.date && <p className="text-sm text-muted-foreground">{s.date}</p>}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+function MoreContests({ contest, brandName }: { contest: ContestDetail; brandName?: string }) {
+  const { data: brandData, isLoading: brandLoading } = useGetContestsByStatusQuery({
+    status: 'live',
+    brand_id: contest.brand_id,
+    sort: 'submission_end_date',
+    order: 'asc',
+    limit: 12,
+  });
+  const { data: openData, isLoading: openLoading } = useGetContestsByStatusQuery({
+    status: 'live',
+    sort: 'submission_end_date',
+    order: 'asc',
+    limit: 20,
+  });
+  const fromBrand = (brandData?.contests ?? []).filter(
+    (c) => c.id !== contest.id && ['open', 'upcoming'].includes(getContestPhase(c))
+  );
+  const shown = new Set([contest.id, ...fromBrand.map((c) => c.id)]);
+  const others = (openData?.contests ?? []).filter((c) => !shown.has(c.id) && getContestPhase(c) === 'open');
+  const brandLite = contest.brand ?? undefined;
+
+  return (
+    <div className="container space-y-10 px-4 pb-12 md:px-6">
+      <ExploreRail
+        title={`More from ${brandName ?? 'this brand'}`}
+        href={contest.brand?.slug ? `/brand/${contest.brand.slug}` : undefined}
+        seeAllLabel="Brand page"
+        loading={brandLoading}
+        isEmpty={!fromBrand.length}
+        skeleton={Array.from({ length: 3 }).map((_, i) => <RailItem key={i}><ContestCardSkeleton /></RailItem>)}
+      >
+        {fromBrand.map((c) => (
+          <RailItem key={c.id}>
+            <ContestCard contest={c} brand={brandLite} />
+          </RailItem>
+        ))}
+      </ExploreRail>
+      <ExploreRail
+        title="Other contests closing soon"
+        href="/explore/contests"
+        loading={openLoading}
+        isEmpty={!others.length}
+        skeleton={Array.from({ length: 3 }).map((_, i) => <RailItem key={i}><ContestCardSkeleton /></RailItem>)}
+      >
+        {others.slice(0, 12).map((c) => (
+          <RailItem key={c.id}>
+            <ContestCard contest={c} brand={c.brand_name ? { id: c.brand_id, name: c.brand_name, slug: c.brand_slug ?? '', logo_url: c.brand_logo ?? null } : undefined} />
+          </RailItem>
+        ))}
+      </ExploreRail>
+    </div>
+  );
+}
+
+function ContestPageSkeleton() {
+  return (
+    <div role="status" aria-label="Loading contest">
+      <div className="bg-inverse">
+        <div className="container grid gap-8 px-4 pb-10 pt-[calc(var(--nav-h)+1.5rem)] md:grid-cols-[1fr_420px] md:px-6">
+          <div className="space-y-4">
+            <Skeleton className="h-6 w-32 bg-white/10" />
+            <Skeleton className="h-12 w-4/5 bg-white/10" />
+            <Skeleton className="h-9 w-56 bg-white/10" />
+            <Skeleton className="h-8 w-full bg-white/10" />
+          </div>
+          <Skeleton className="order-first aspect-video rounded-2xl bg-white/10 md:order-last" />
+        </div>
+      </div>
+      <div className="container grid gap-10 px-4 py-8 md:px-6 lg:grid-cols-[1fr_340px]">
+        <div className="space-y-4">
+          <Skeleton className="h-10 w-full" />
+          <Skeleton className="h-40 w-full" />
+          <Skeleton className="h-32 w-full" />
+        </div>
+        <Skeleton className="hidden h-80 rounded-2xl lg:block" />
       </div>
     </div>
   );

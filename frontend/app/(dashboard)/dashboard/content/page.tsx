@@ -28,6 +28,7 @@ import {
 
 import { useAuth } from '@/store/AuthContext';
 import { useActiveBrand } from '@/hooks/use-active-brand';
+import { useConfirm } from '@/components/ui/confirm-dialog';
 
 /* =========================================================
    PAGE
@@ -131,6 +132,7 @@ interface PostListProps {
 }
 
 function PostList({ posts, brandSlug, managerId }: PostListProps) {
+  const confirm = useConfirm();
   const [togglePin] = useTogglePinBrandPostMutation();
   const [deletePost, { isLoading: isDeleting }] = useDeleteBrandPostMutation();
 
@@ -181,7 +183,7 @@ function PostList({ posts, brandSlug, managerId }: PostListProps) {
                   <Edit className="h-4 w-4" />
                 </Button>
 
-                <Button
+                <Button aria-label="Pin or unpin post"
                   variant="ghost"
                   size="icon"
                   onClick={() =>
@@ -195,13 +197,19 @@ function PostList({ posts, brandSlug, managerId }: PostListProps) {
                   <Pin className={`h-4 w-4 ${post.is_pinned ? 'fill-current' : ''}`} />
                 </Button>
 
-                <Button
+                <Button aria-label="Delete post"
                   variant="ghost"
                   size="icon"
-                  className="text-destructive hover:text-destructive"
+                  className="text-destructive-strong hover:text-destructive-strong"
                   disabled={isDeleting}
-                  onClick={() => {
-                    if (confirm('Delete this post permanently?')) {
+                  onClick={async () => {
+                    if (
+                      await confirm({
+                        title: 'Delete this post?',
+                        description: 'It will be removed permanently.',
+                        destructive: true,
+                      })
+                    ) {
                       deletePost({
                         brandId: post.brand_id,
                         postId: post.id,

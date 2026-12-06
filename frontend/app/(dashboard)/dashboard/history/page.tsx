@@ -48,7 +48,7 @@ const mockActivities: Activity[] = [
     description: "License approved for 'Dragon Warrior'",
     timestamp: new Date(2025, 2, 6, 10, 15),
     status: 'approved',
-    icon: <FileText className="h-5 w-5 text-success" />,
+    icon: <FileText className="h-5 w-5 text-success-strong" />,
   },
   {
     id: 'act-3',
@@ -72,7 +72,7 @@ const mockActivities: Activity[] = [
     description: "Received payment for 'Ocean Defender' license",
     timestamp: new Date(2025, 2, 4, 9, 10),
     status: 'completed',
-    icon: <DollarSign className="h-5 w-5 text-success" />,
+    icon: <DollarSign className="h-5 w-5 text-success-strong" />,
   },
   {
     id: 'act-6',
@@ -88,7 +88,7 @@ const mockActivities: Activity[] = [
     description: "License request for 'City Guardian'",
     timestamp: new Date(2025, 2, 2, 15, 40),
     status: 'pending',
-    icon: <FileText className="h-5 w-5 text-success" />,
+    icon: <FileText className="h-5 w-5 text-success-strong" />,
   },
 ];
 
@@ -138,8 +138,8 @@ type StatusConfig = {
 
 const statusConfig: Record<Status, StatusConfig> = {
   pending: { color: 'bg-warning-subtle text-warning-strong', label: 'Pending' },
-  approved: { color: 'bg-success-subtle text-success', label: 'Approved' },
-  rejected: { color: 'bg-destructive-subtle text-destructive', label: 'Rejected' },
+  approved: { color: 'bg-success-subtle text-success-strong', label: 'Approved' },
+  rejected: { color: 'bg-destructive-subtle text-destructive-strong', label: 'Rejected' },
   completed: { color: 'bg-info-subtle text-info', label: 'Completed' },
 };
 

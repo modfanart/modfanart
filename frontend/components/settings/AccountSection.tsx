@@ -58,7 +58,7 @@ export default function AccountSection() {
         </div>
 
         <div className="pt-6 border-t space-y-4">
-          <h4 className="font-medium text-destructive">Danger Zone</h4>
+          <h4 className="font-medium text-destructive-strong">Danger Zone</h4>
           <div className="space-y-2">
             <Button variant="destructive">Delete Account</Button>
             <p className="text-sm text-muted-foreground">
