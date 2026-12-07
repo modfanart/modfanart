@@ -26,10 +26,12 @@ export interface CollectionItemRow {
 }
 
 // Optional: if you have a base query with auth token handling
+// Token from the Redux auth slice, like every other API slice. This read
+// localStorage, which nothing writes, so create/update/delete always got 401.
 const baseQuery = fetchBaseQuery({
   baseUrl: `${API_BASE_URL}`,
-  prepareHeaders: (headers) => {
-    const token = localStorage.getItem('accessToken');
+  prepareHeaders: (headers, { getState }) => {
+    const token = (getState() as any)?.auth?.accessToken;
     if (token) {
       headers.set('Authorization', `Bearer ${token}`);
     }

@@ -1,4 +1,5 @@
 'use client';
+import { settingsHref } from '@/lib/settings-url';
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -98,7 +99,7 @@ function CheckoutContent() {
           {snapshot && (
             <p className="rounded-md border border-warning/30 bg-warning-subtle p-4 text-sm text-warning-strong">
               Your order has been created and is waiting for payment. Retry the payment below, or
-              finish later from <Link href="/marketplace/orders" className="underline">your orders</Link>.
+              finish later from <Link href={settingsHref('orders')} className="underline">your orders</Link>.
             </p>
           )}
 

@@ -466,10 +466,10 @@ export default async function LicenseCheckoutPage({ params }: { params: Promise<
 
             <div className="mt-6 rounded-lg bg-success-subtle p-4 border border-success/30">
               <div className="flex gap-3">
-                <CheckCircle2 className="h-5 w-5 text-success flex-shrink-0" />
+                <CheckCircle2 className="h-5 w-5 text-success-strong flex-shrink-0" />
                 <div>
-                  <p className="text-sm font-medium text-success">Secure & Protected</p>
-                  <p className="text-sm text-success mt-1">
+                  <p className="text-sm font-medium text-success-strong">Secure & Protected</p>
+                  <p className="text-sm text-success-strong mt-1">
                     All transactions are encrypted and processed securely. Your data is protected.
                   </p>
                 </div>

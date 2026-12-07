@@ -11,6 +11,8 @@ const { isAdminUser, isStaffUser } = require('../../../common/middleware/require
 const { ALL_PERMISSION_KEYS } = require('../../../common/permissions.catalog');
 const { CURRENT_TERMS_VERSION, standingProblem } = require('../../../common/policy');
 const UserStatsService = require('../services/userStats.service');
+
+const { publicProfileFields } = require('../public-profile');
 const CDNFileService = require('../../cdn/services/cdn-file.service');
 const CDNFile = require('../../cdn/models/cdn-file.model');
 
@@ -69,10 +71,14 @@ class UserController {
         });
       }
 
-      const isOwnProfile = req.user && req.user.id === user.id;
+      const isOwnProfile = !!req.user && req.user.id === user.id;
 
-      // 🔥 ADD THIS: compute stats from existing tables
-      const stats = await UserStatsService.getUserStats(user.id);
+      // Visitors get public-only numbers (same rule as the gallery); the owner
+      // sees totals including drafts and unreviewed entries.
+      const [stats, wins] = await Promise.all([
+        UserStatsService.getUserStats(user.id, { publicOnly: !isOwnProfile }),
+        UserStatsService.getPublicWins(user.id),
+      ]);
 
       const publicUser = {
         id: user.id,
@@ -83,7 +89,10 @@ class UserController {
           name: user.role_name || 'Artist',
           hierarchy_level: user.role_hierarchy_level ?? 0,
         },
-        profile: user.profile || {},
+        // users.profile is a free-form JSON blob merged from client input
+        // (PATCH /users/me spreads whatever is sent), so returning it whole
+        // could publish anything stored there. Visitors get an allowlist.
+        profile: isOwnProfile ? user.profile || {} : publicProfileFields(user.profile),
         avatar_url: user.avatar_url,
         banner_url: user.banner_url,
         bio: user.bio,
@@ -92,8 +101,9 @@ class UserController {
         created_at: user.created_at,
         updated_at: user.updated_at,
 
-        // 🔥 ADD STATS HERE
         stats,
+        // Announced contest wins in public contests (artist profile "Wins").
+        wins,
       };
       return res.status(200).json({
         success: true,
@@ -114,6 +124,44 @@ class UserController {
       });
     }
   }
+  /**
+   * GET /users/public-artists - usernames of active users with at least one
+   * publicly visible artwork, for the sitemap. Thin profiles are left out on
+   * purpose (and are noindexed by the page), so search engines only get
+   * /artist/<username> pages that have real content.
+   */
+  static async listPublicArtists(req, res) {
+    try {
+      const limit = Math.min(5000, Math.max(1, parseInt(req.query.limit, 10) || 1000));
+      const { applyPublicArtworkFilter } = require('../../artworks/artwork.visibility');
+      const rows = await req.db
+        .selectFrom('users')
+        .select(['users.username', 'users.updated_at'])
+        .where('users.status', '=', 'active')
+        .where('users.deleted_at', 'is', null)
+        .where('users.username', 'is not', null)
+        .where(({ exists }) =>
+          exists(
+            applyPublicArtworkFilter(
+              req.db
+                .selectFrom('artworks')
+                .select('artworks.id')
+                .whereRef('artworks.creator_id', '=', 'users.id')
+                .where('artworks.deleted_at', 'is', null)
+            )
+          )
+        )
+        .orderBy('users.updated_at', 'desc')
+        .limit(limit)
+        .execute();
+      res.set('Cache-Control', 'public, max-age=3600');
+      return res.json({ artists: rows });
+    } catch (error) {
+      console.error('[listPublicArtists] Error:', error.message);
+      return res.status(500).json({ success: false, message: 'Failed to list artists' });
+    }
+  }
+
   // POST /users/me/consent  { termsVersion, ageConfirmed }   (GA-22)
   static async recordConsent(req, res) {
     try {
@@ -623,11 +671,14 @@ class UserController {
 
       const role = await Role.findById(user.role_id);
 
+      // Any signed-in user can call this, so the email is only returned to the
+      // user themselves or an admin (it used to go to everyone).
+      const canSeeEmail = req.user?.id === user.id || isAdminUser(req.user);
+
       res.json({
         id: user.id,
         username: user.username,
-        email: user.email,
-        email_verified: user.email_verified,
+        ...(canSeeEmail ? { email: user.email, email_verified: user.email_verified } : {}),
         status: user.status,
         role: {
           id: user.role_id,

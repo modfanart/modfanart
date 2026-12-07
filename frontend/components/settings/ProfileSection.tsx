@@ -34,6 +34,7 @@ const MAX_AVATAR_BYTES = 2 * 1024 * 1024; // 2MB
 // ── Schema matching backend UserProfile ────────────────────────────────
 const profileFormSchema = z.object({
   username: z.string().min(2, { message: 'Minimum 2 characters' }).max(30),
+  display_name: z.string().max(60, { message: 'Maximum 60 characters' }).optional(),
   email: z.string().email({ message: 'Invalid email address' }),
   bio: z.string().max(160, { message: 'Maximum 160 characters' }).optional(),
   location: z.string().max(100).optional(),
@@ -59,6 +60,7 @@ export default function ProfileSection() {
     resolver: zodResolver(profileFormSchema),
     defaultValues: {
       username: '',
+      display_name: '',
       email: '',
       bio: '',
       location: '',
@@ -76,6 +78,7 @@ export default function ProfileSection() {
     if (user) {
       form.reset({
         username: user.username || '',
+        display_name: user.profile?.display_name || '',
         email: user.email || '',
         bio: user.bio || '',
         location: user.location || '',
@@ -97,6 +100,8 @@ export default function ProfileSection() {
         location: values.location?.trim() || null,
         website: values.website?.trim() || null,
         profile: {
+          // Shown as the name on /artist/<username> and in search results.
+          display_name: values.display_name?.trim() || null,
           twitter: values.twitter?.trim() || null,
           instagram: values.instagram?.trim() || null,
           linkedin: values.linkedin?.trim() || null,
@@ -209,7 +214,7 @@ export default function ProfileSection() {
               <Button
                 variant="outline"
                 size="sm"
-                className="border-destructive/30 text-destructive hover:bg-destructive/10"
+                className="border-destructive/30 text-destructive-strong hover:bg-destructive/10"
                 onClick={handleRemoveAvatar}
                 disabled={isRemoving}
               >
@@ -235,7 +240,25 @@ export default function ProfileSection() {
                     <Input placeholder="yourusername" {...field} />
                   </FormControl>
                   <FormDescription>
-                    This is your public display name and unique identifier.
+                    Your public profile is modfanofficial.com/artist/{(field.value || 'yourusername').toLowerCase()}.
+                    Changing it changes that link, so links you&apos;ve already shared will stop working.
+                  </FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="display_name"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Display name</FormLabel>
+                  <FormControl>
+                    <Input placeholder="How your name appears on your profile" {...field} />
+                  </FormControl>
+                  <FormDescription>
+                    Shown as your name on your profile and in search results. Leave empty to use your username.
                   </FormDescription>
                   <FormMessage />
                 </FormItem>

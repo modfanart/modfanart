@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useRef, useState } from 'react';
+import { useStripeCardStyle } from '@/lib/use-stripe-card-style';
 import { loadStripe } from '@stripe/stripe-js';
 import { CardElement, Elements, useElements, useStripe } from '@stripe/react-stripe-js';
 import { Lock } from 'lucide-react';
@@ -41,23 +42,7 @@ function Inner({ orderIds, prepare, disabled, label, onPaid }: PaymentFormProps)
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Stripe's card field lives in an iframe and can't see our CSS variables,
-  // so resolve the design tokens once and pass them in.
-  const cardStyle = useMemo(() => {
-    if (typeof window === 'undefined') return { base: { fontSize: '16px' } };
-    const css = getComputedStyle(document.documentElement);
-    const tok = (name: string) => `hsl(${css.getPropertyValue(`--${name}`).trim().replace(/ /g, ', ')})`;
-    return {
-      base: {
-        fontSize: '16px',
-        color: tok('foreground'),
-        iconColor: tok('primary'),
-        fontFamily: getComputedStyle(document.body).fontFamily,
-        '::placeholder': { color: tok('muted-foreground') },
-      },
-      invalid: { color: tok('destructive'), iconColor: tok('destructive') },
-    };
-  }, []);
+  const cardStyle = useStripeCardStyle();
 
   const pay = async () => {
     if (!stripe || !elements) return;
@@ -118,7 +103,7 @@ function Inner({ orderIds, prepare, disabled, label, onPaid }: PaymentFormProps)
       </div>
 
       {error && (
-        <p role="alert" className="text-sm text-destructive">
+        <p role="alert" className="text-sm text-destructive-strong">
           {error}
         </p>
       )}
@@ -140,7 +125,7 @@ export function PaymentForm(props: PaymentFormProps) {
 
   if (!stripePromise) {
     return (
-      <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">
+      <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive-strong">
         Payments are not configured (missing NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY).
       </p>
     );

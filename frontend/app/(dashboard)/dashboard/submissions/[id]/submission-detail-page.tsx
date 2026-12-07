@@ -61,10 +61,10 @@ type ArtworkStatus = 'draft' | 'published' | 'archived' | 'moderation_pending' |
 
 const STATUS_STYLES: Record<ArtworkStatus, { label: string; className: string }> = {
   draft: { label: 'Draft', className: 'bg-warning-subtle text-warning-strong' },
-  published: { label: 'Published', className: 'bg-success-subtle text-success' },
+  published: { label: 'Published', className: 'bg-success-subtle text-success-strong' },
   archived: { label: 'Archived', className: 'bg-muted text-foreground' },
   moderation_pending: { label: 'Pending Review', className: 'bg-warning-subtle text-warning-strong' },
-  rejected: { label: 'Rejected', className: 'bg-destructive-subtle text-destructive' },
+  rejected: { label: 'Rejected', className: 'bg-destructive-subtle text-destructive-strong' },
 };
 
 const formatCents = (cents: number) =>
@@ -85,7 +85,9 @@ function SubmissionDetailPageContent({ id }: Props) {
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [revokeLicenseId, setRevokeLicenseId] = useState<string | null>(null);
 
-  const backHref = `/dashboard/submissions`;
+  // Artists reach this page from My Artworks (and the artwork page's
+  // "Manage" link); /dashboard/submissions is the brand inbox.
+  const backHref = `/dashboard/artworks`;
 
   const {
     data: artwork,
@@ -111,7 +113,7 @@ function SubmissionDetailPageContent({ id }: Props) {
   const [revokeLicense, { isLoading: isRevoking }] = useRevokeLicenseMutation();
 
   const artworkLicenses = issuedLicenses.filter((l) => l.artwork_id === id);
-  const contestEntry = entriesResponse?.entries?.find((e: any) => e.artwork_id === id);
+  const contestEntry = entriesResponse?.entries?.find((e) => e.artwork_id === id);
 
   const isLoading =
     authLoading || artworkLoading || tagsLoading || categoriesLoading || licensesLoading || entriesLoading;
@@ -257,7 +259,10 @@ function SubmissionDetailPageContent({ id }: Props) {
   const statusInfo = STATUS_STYLES[artwork.status] ?? STATUS_STYLES.draft;
   const activePricingTiers = (artwork.pricing_tiers ?? []).filter((t) => t.is_active);
   const sortedCategories = [...categories].sort((a, b) => a.name.localeCompare(b.name));
-  const isWinner = contestEntry?.rank === 1;
+  // The my-entries rows are flat (entry_status / entry_rank). This read
+  // `.rank`, which never exists there, so the badge never showed. A selected
+  // winner is status 'winner' whatever its place.
+  const isWinner = contestEntry?.entry_status === 'winner';
 
   return (
     <div className="container mx-auto py-6 px-4 md:px-6">
@@ -343,7 +348,7 @@ function SubmissionDetailPageContent({ id }: Props) {
                     <AlertDialogFooter>
                       <AlertDialogCancel>Cancel</AlertDialogCancel>
                       <AlertDialogAction
-                        className="bg-destructive hover:bg-destructive/90"
+                        className="bg-destructive-strong hover:bg-destructive/90"
                         disabled={isDeleting}
                         onClick={handleDelete}
                       >
@@ -496,7 +501,7 @@ function SubmissionDetailPageContent({ id }: Props) {
                                   <AlertDialogFooter>
                                     <AlertDialogCancel>Cancel</AlertDialogCancel>
                                     <AlertDialogAction
-                                      className="bg-destructive hover:bg-destructive/90"
+                                      className="bg-destructive-strong hover:bg-destructive/90"
                                       disabled={isRevoking}
                                       onClick={handleRevoke}
                                     >
@@ -525,31 +530,36 @@ function SubmissionDetailPageContent({ id }: Props) {
                     )}
                   </CardHeader>
                   <CardContent className="space-y-2 text-sm">
-                    {contestEntry.status && (
-                      <div className="flex justify-between">
-                        <span className="text-muted-foreground">Entry Status</span>
-                        <span className="font-medium capitalize">{contestEntry.status}</span>
-                      </div>
-                    )}
-                    {contestEntry.rank != null && (
+                    {/* Rows from /contest/me/contest-entries are flat (entry_status,
+                        entry_rank). This read .status/.rank/.judge_score, which
+                        never exist there, so the card was always empty. */}
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">Entry Status</span>
+                      <span className="font-medium capitalize">{contestEntry.entry_status}</span>
+                    </div>
+                    {contestEntry.entry_rank != null && (
                       <div className="flex justify-between">
                         <span className="text-muted-foreground">Rank</span>
-                        <span className="font-medium">#{contestEntry.rank}</span>
+                        <span className="font-medium">#{contestEntry.entry_rank}</span>
                       </div>
                     )}
-                    {contestEntry.judge_score != null && (
+                    {contestEntry.licensing_status && contestEntry.licensing_status !== 'not_started' && (
                       <div className="flex justify-between">
-                        <span className="text-muted-foreground">Judge Score</span>
-                        <span className="font-medium">{contestEntry.judge_score}</span>
+                        <span className="text-muted-foreground">Licensing</span>
+                        <span className="font-medium capitalize">
+                          {contestEntry.licensing_status.replace(/_/g, ' ')}
+                        </span>
                       </div>
                     )}
-                    {contestEntry.judge_comments && (
+                    {contestEntry.contest_slug && (
                       <>
                         <Separator className="my-2" />
-                        <div>
-                          <p className="text-muted-foreground mb-1">Judge Comments</p>
-                          <p>{contestEntry.judge_comments}</p>
-                        </div>
+                        <Link
+                          href={`/contest/${contestEntry.contest_slug}`}
+                          className="text-primary underline-offset-4 hover:underline"
+                        >
+                          View contest
+                        </Link>
                       </>
                     )}
                   </CardContent>
@@ -623,12 +633,12 @@ function SubmissionDetailPageContent({ id }: Props) {
           {artwork.status === 'rejected' && artwork.moderation_notes && (
             <Card className="bg-destructive-subtle dark:bg-destructive/90">
               <CardHeader>
-                <CardTitle className="text-destructive dark:text-red-300 text-base">
+                <CardTitle className="text-destructive-strong text-base">
                   Submission Rejected
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <p className="text-sm text-destructive dark:text-destructive">
+                <p className="text-sm text-destructive-strong dark:text-destructive-strong">
                   See moderation notes above for details on why this was rejected.
                 </p>
               </CardContent>

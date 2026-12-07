@@ -2,10 +2,23 @@
 const { db } = require("../../../config");
 const { isAdminUser, userCan } = require("../../../common/middleware/require-admin");
 const { uniqueSlug } = require("../../../common/utils/slug.util");
+const { notifyOpenedContests } = require("../services/contest-interest.service");
 // Contest lifecycle. Anything else written to status breaks the public
 // catalogue, judging and prize distribution, which switch on these values.
 const CONTEST_STATUSES = ["draft", "live", "judging", "completed", "archived"];
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * results_share_token is the secret behind the public results link
+ * (/results/<token>). selectAll() put it in every public contest response, so
+ * anyone could read results before the brand chose to share them. The brand
+ * gets the link from ContestWinnerController.getShareLink instead.
+ */
+function withoutSecrets(contest) {
+  if (!contest) return contest;
+  const { results_share_token, ...rest } = contest;
+  return rest;
+}
 const { sql } = require("kysely");
 
 class ContestController {
@@ -45,6 +58,7 @@ class ContestController {
         .select([
           "b.name as brand_name",
           "b.slug as brand_slug",
+          "b.logo_url as brand_logo",
           (eb) =>
             eb
               .selectFrom("contest_entries as ce")
@@ -61,7 +75,7 @@ class ContestController {
         .select(sql`count(*)::int`.as("total"))
         .executeTakeFirst();
 
-      res.json({ contests, total });
+      res.json({ contests: contests.map(withoutSecrets), total });
     } catch (err) {
       console.error(err);
       res.status(500).json({ error: "Failed to fetch contests" });
@@ -116,7 +130,52 @@ class ContestController {
               .execute()
           : [];
 
-      res.json({ ...contest, categories });
+      // Content-page data: who runs it, how many entries, and the winners
+      // the public may see (selected AND licensing finalized — the same gate
+      // as the public gallery, see artworks/artwork.visibility.js).
+      const brand = await db
+        .selectFrom("brands")
+        .select(["id", "name", "slug", "logo_url", "banner_url", "followers_count"])
+        .where("id", "=", contest.brand_id)
+        .executeTakeFirst();
+
+      const entryCountRow = await db
+        .selectFrom("contest_entries")
+        .select(sql`count(*)::int`.as("n"))
+        .where("contest_id", "=", contest.id)
+        .executeTakeFirst();
+
+      const winners = await db
+        .selectFrom("contest_entries as ce")
+        .innerJoin("artworks as a", "a.id", "ce.artwork_id")
+        .leftJoin("users as u", "u.id", "ce.creator_id")
+        .select([
+          "ce.rank",
+          "a.id as artwork_id",
+          "a.title",
+          "a.thumbnail_url",
+          "a.file_url",
+          "u.username as creator_username",
+          "u.avatar_url as creator_avatar",
+        ])
+        .where("ce.contest_id", "=", contest.id)
+        .where("ce.status", "=", "winner")
+        .where("ce.licensing_status", "=", "finalized")
+        .where("a.deleted_at", "is", null)
+        .orderBy("ce.rank", "asc")
+        .execute();
+
+      res.json({
+        ...withoutSecrets(contest),
+        categories,
+        brand: brand ?? null,
+        // Older screens read these flat fields.
+        brand_name: brand?.name ?? null,
+        brand_slug: brand?.slug ?? null,
+        brand_logo: brand?.logo_url ?? null,
+        entry_count: entryCountRow?.n ?? 0,
+        winners,
+      });
     } catch (err) {
       console.error(err);
       res.status(500).json({ error: "Failed to fetch contest" });
@@ -435,6 +494,15 @@ class ContestController {
         .where("id", "=", id)
         .returningAll()
         .executeTakeFirst();
+
+      // A contest switched to 'live' may have just opened: tell anyone who
+      // pressed "Notify me". Fire-and-forget so the edit isn't held up; the
+      // timer in index.js catches anything this misses.
+      if (updated?.status === "live") {
+        notifyOpenedContests({ contestId: updated.id }).catch((e) =>
+          console.error("notifyOpenedContests failed:", e.message)
+        );
+      }
 
       res.json(updated);
     } catch (err) {
@@ -901,7 +969,7 @@ class ContestController {
 
       res.json({
         success: true,
-        data: contests,
+        data: contests.map(withoutSecrets),
         pagination: {
           page: pageNum,
           limit: perPage,

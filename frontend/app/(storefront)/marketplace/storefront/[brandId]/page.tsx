@@ -42,7 +42,7 @@ export default function BrandStorefrontMerchPage() {
         <ProductGridSkeleton count={4} />
       ) : isError ? (
         <div className="rounded-xl border border-destructive/30 bg-destructive-subtle p-10 text-center">
-          <p className="font-medium text-destructive">Couldn&apos;t load this storefront.</p>
+          <p className="font-medium text-destructive-strong">Couldn&apos;t load this storefront.</p>
           <Button className="mt-4" variant="outline" onClick={() => refetch()}>
             Try again
           </Button>

@@ -65,10 +65,30 @@ interface FormState {
 
 /* ───────────────── HELPERS ───────────────── */
 
+// Picked dates are local calendar days. toISOString() converts to UTC first,
+// so in India (UTC+5:30) a date picked at local midnight was saved as the day
+// before. Ported from main's fix to the old brand-manager create page (PR #115).
 const toISODate = (date: Date | string | null | undefined): string | null => {
   if (!date) return null;
   if (typeof date === 'string') return date.split('T')[0]!;
-  return date.toISOString().split('T')[0]!;
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+};
+
+// The other direction: new Date('2026-12-07') is UTC midnight, which shows as
+// the previous day west of UTC, so a bare date is built in local time. A full
+// timestamp from the API (a 17:00 start) is a real instant: show its local day.
+const fromISODate = (value: string | null | undefined): Date | undefined => {
+  if (!value) return undefined;
+  if (value.includes('T')) {
+    const d = new Date(value);
+    return Number.isNaN(d.getTime()) ? undefined : d;
+  }
+  const [year, month, day] = value.split('-').map(Number);
+  if (!year || !month || !day) return undefined;
+  return new Date(year, month - 1, day);
 };
 
 /**
@@ -177,7 +197,9 @@ export default function EditContestPage() {
         judging_end_date: contest.judging_end_date || null,
         entry_requirements: contest.entry_requirements || null,
         judging_criteria: contest.judging_criteria || { criteria: [] },
-        categories: contest.categories || [],
+        // The API returns category objects; this form edits names. Mapping
+        // them fixes the field showing "[object Object]".
+        categories: (contest.categories || []).map((c: any) => (typeof c === 'string' ? c : c.name)),
         visibility: (contest.visibility as Visibility) || 'public',
         status: (contest.status as Status) || 'draft',
         max_entries_per_user: contest.max_entries_per_user || 3,
@@ -377,7 +399,7 @@ export default function EditContestPage() {
       {/* Header */}
       <div className="flex items-center gap-4">
         <Link href={opportunitiesBase}>
-          <Button variant="ghost" size="icon">
+          <Button aria-label="Back" variant="ghost" size="icon">
             <ArrowLeft className="h-5 w-5" />
           </Button>
         </Link>
@@ -397,7 +419,7 @@ export default function EditContestPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-2">
                 <Label htmlFor="title">
-                  Contest Title <span className="text-destructive">*</span>
+                  Contest Title <span className="text-destructive-strong">*</span>
                 </Label>
                 <Input
                   id="title"
@@ -409,7 +431,7 @@ export default function EditContestPage() {
 
               <div className="space-y-2">
                 <Label htmlFor="slug">
-                  Slug <span className="text-destructive">*</span>
+                  Slug <span className="text-destructive-strong">*</span>
                 </Label>
                 <Input
                   id="slug"
@@ -422,7 +444,7 @@ export default function EditContestPage() {
 
             <div className="space-y-2">
               <Label htmlFor="description">
-                Description <span className="text-destructive">*</span>
+                Description <span className="text-destructive-strong">*</span>
               </Label>
               <Textarea
                 id="description"
@@ -462,12 +484,12 @@ export default function EditContestPage() {
 
                 {form.hero_image && (
                   <div className="relative w-80 h-48 rounded-xl overflow-hidden border shadow-sm">
-                    <img
+                    <img loading="lazy" decoding="async"
                       src={form.hero_image}
                       alt="Hero preview"
                       className="w-full h-full object-cover"
                     />
-                    <Button
+                    <Button aria-label="Remove hero image"
                       type="button"
                       variant="destructive"
                       size="icon"
@@ -508,16 +530,16 @@ export default function EditContestPage() {
                       key={index}
                       className="relative group rounded-xl overflow-hidden border shadow-sm aspect-square"
                     >
-                      <img
+                      <img loading="lazy" decoding="async"
                         src={url}
                         alt={`Gallery ${index + 1}`}
                         className="w-full h-full object-cover"
                       />
-                      <Button
+                      <Button aria-label="Remove gallery image"
                         type="button"
                         variant="destructive"
                         size="icon"
-                        className="absolute top-2 right-2 h-8 w-8 opacity-0 group-hover:opacity-100 transition-all"
+                        className="absolute top-2 right-2 h-8 w-8 opacity-100 md:opacity-0 md:group-hover:opacity-100 focus-within:opacity-100 transition-all"
                         onClick={() => removeGalleryImage(index)}
                       >
                         <X className="h-4 w-4" />
@@ -543,33 +565,33 @@ export default function EditContestPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-2">
                 <Label>
-                  Start Date <span className="text-destructive">*</span>
+                  Start Date <span className="text-destructive-strong">*</span>
                 </Label>
                 <SingleDatePicker
-                  date={form.start_date ? new Date(form.start_date) : undefined}
+                  date={fromISODate(form.start_date)}
                   onDateChange={(d) => updateField('start_date', toISODate(d) || '')}
                 />
               </div>
               <div className="space-y-2">
                 <Label>
-                  Submission End Date <span className="text-destructive">*</span>
+                  Submission End Date <span className="text-destructive-strong">*</span>
                 </Label>
                 <SingleDatePicker
-                  date={form.submission_end_date ? new Date(form.submission_end_date) : undefined}
+                  date={fromISODate(form.submission_end_date)}
                   onDateChange={(d) => updateField('submission_end_date', toISODate(d) || '')}
                 />
               </div>
               <div className="space-y-2">
                 <Label>Voting End Date (Optional)</Label>
                 <SingleDatePicker
-                  date={form.voting_end_date ? new Date(form.voting_end_date) : undefined}
+                  date={fromISODate(form.voting_end_date)}
                   onDateChange={(d) => updateField('voting_end_date', toISODate(d))}
                 />
               </div>
               <div className="space-y-2">
                 <Label>Judging End Date (Optional)</Label>
                 <SingleDatePicker
-                  date={form.judging_end_date ? new Date(form.judging_end_date) : undefined}
+                  date={fromISODate(form.judging_end_date)}
                   onDateChange={(d) => updateField('judging_end_date', toISODate(d))}
                 />
               </div>
@@ -704,7 +726,7 @@ export default function EditContestPage() {
                       />
                     </div>
                     <div className="md:col-span-3 flex items-end justify-end">
-                      <Button
+                      <Button aria-label="Remove prize"
                         type="button"
                         variant="destructive"
                         size="icon"

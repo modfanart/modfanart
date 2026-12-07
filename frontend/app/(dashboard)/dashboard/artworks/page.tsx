@@ -24,6 +24,7 @@ import {
 import { useGetMyContestEntriesQuery } from '@/services/api/contestsApi';
 
 import type { ArtworkListItem } from '@/services/api/artworkApi';
+import { EmptyState } from '@/components/empty-state';
 
 // ────────────────────────────────────────────────
 // Types
@@ -59,7 +60,7 @@ const normalizeStatus = (status?: string): StatusKey => {
 const STATUS_MAP: Record<StatusKey, { label: string; className: string; icon: LucideIcon }> = {
   published: {
     label: 'Published',
-    className: 'bg-success-subtle text-success',
+    className: 'bg-success-subtle text-success-strong',
     icon: CheckCircle,
   },
   draft: {
@@ -74,7 +75,7 @@ const STATUS_MAP: Record<StatusKey, { label: string; className: string; icon: Lu
   },
   rejected: {
     label: 'Rejected',
-    className: 'bg-destructive-subtle text-destructive',
+    className: 'bg-destructive-subtle text-destructive-strong',
     icon: XCircle,
   },
   archived: {
@@ -161,7 +162,8 @@ export default function ManageSubmissionsPage() {
       ...art,
       isContestSubmission: !!entry,
       contestTitle: entry?.contest_title,
-      rank: entry?.rank,
+      // The my-entries API names it entry_rank; `rank` was always undefined.
+      rank: entry?.entry_rank ?? null,
     };
   });
 
@@ -208,7 +210,26 @@ export default function ManageSubmissionsPage() {
 
         <TabsContent value={activeTab}>
           {displayed.length === 0 ? (
-            <div className="text-center py-16 text-muted-foreground">No artworks found</div>
+            activeTab === 'all' ? (
+              <EmptyState
+                icon={<Rocket aria-hidden="true" />}
+                title="Upload your first artwork"
+                description="Add fan art to your portfolio, then enter it into brand contests or offer it for licensing."
+                actionLabel="Upload artwork"
+                actionLink="/dashboard/artworks/new"
+              />
+            ) : (
+              <EmptyState
+                title={activeTab === 'in-contests' ? 'No contest entries yet' : `No ${activeTab} artworks`}
+                description={
+                  activeTab === 'in-contests'
+                    ? 'Artworks you enter into contests will show up here.'
+                    : 'Nothing in this tab right now. Check the All tab for everything you have uploaded.'
+                }
+                actionLabel={activeTab === 'in-contests' ? 'Browse open contests' : undefined}
+                actionLink={activeTab === 'in-contests' ? '/explore/contests' : undefined}
+              />
+            )
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-3 gap-5 mt-6">
               {displayed.map((item) => (

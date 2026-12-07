@@ -58,8 +58,27 @@ export interface Contest {
   deleted_at?: string | null;
 }
 
-export interface ContestDetail extends Contest {
-  // Additional populated fields if needed
+/** GET /contest/:id — the contest page's data. */
+export interface ContestDetail extends Omit<Contest, 'categories'> {
+  categories?: Array<{ id: string; name: string; slug: string }>;
+  brand?: {
+    id: string;
+    name: string;
+    slug: string;
+    logo_url: string | null;
+    banner_url: string | null;
+    followers_count: number;
+  } | null;
+  /** Selected winners whose licensing is finalized (public). */
+  winners?: Array<{
+    rank: number | null;
+    artwork_id: string;
+    title: string;
+    thumbnail_url: string | null;
+    file_url: string | null;
+    creator_username: string | null;
+    creator_avatar: string | null;
+  }>;
 }
 
 export interface GetContestsResponse {
@@ -141,12 +160,7 @@ export interface RedeemJudgeInviteArgs {
  * to the public gallery. Mirrors the backend LICENSING_STATUSES allowlist.
  */
 export type LicensingStatus =
-  | 'not_started'
-  | 'agreement_sent'
-  | 'signed'
-  | 'declined'
-  | 'expired'
-  | 'finalized';
+  'not_started' | 'agreement_sent' | 'signed' | 'declined' | 'expired' | 'finalized';
 
 export interface ContestEntry {
   id: string;
@@ -307,6 +321,29 @@ export interface LeaderboardResponse {
   judges_scoring: number;
 }
 
+/**
+ * One row of GET /contest/me/contest-entries. Flat, unlike ContestEntry (the
+ * brand-side list): the artist dashboard used to read entry.artwork /
+ * entry.status / entry.created_at from these rows, which never exist, so
+ * every entry was dropped and the dashboard always showed zero submissions.
+ */
+export interface MyContestEntry {
+  entry_id: string;
+  entry_status: ContestEntry['status'];
+  entry_rank?: number | null;
+  licensing_status?: LicensingStatus | null;
+  submitted_at: string;
+  contest_id: string;
+  contest_title: string;
+  contest_slug?: string | null;
+  contest_status: Status;
+  contest_submission_end_date?: string | null;
+  artwork_id: string;
+  artwork_title: string | null;
+  thumbnail_url: string | null;
+  artwork_file_url?: string | null;
+}
+
 export interface ArtistContestEntry extends Contest {
   my_entry: {
     entry_id: string;
@@ -356,13 +393,19 @@ const contestsApi = createApi({
     'MyContestEntries',
     'MySubmittedContests',
     'Artwork',
+    'ContestInterests',
   ],
 
   endpoints: (builder) => ({
     // Listing & Detail
     getContests: builder.query<
       GetContestsResponse,
-      { status?: string; brandId?: string; activeOnly?: boolean; limit?: number } | void
+      {
+        status?: string | undefined;
+        brandId?: string | undefined;
+        activeOnly?: boolean | undefined;
+        limit?: number | undefined;
+      } | void
     >({
       query: (params) => ({
         url: '/contest',
@@ -550,7 +593,7 @@ const contestsApi = createApi({
     }),
 
     getMyContestEntries: builder.query<
-      { entries: any[]; total?: number },
+      { entries: MyContestEntry[]; total?: number },
       { status?: string; contestId?: string; limit?: number; offset?: number } | void
     >({
       query: (params) => ({
@@ -748,10 +791,27 @@ const contestsApi = createApi({
       query: () => '/contest/judge/contests',
       providesTags: ['JudgeContests', 'Contests'],
     }),
+
+    // "Notify me" on upcoming contests (Explore). Signed-in users only.
+    getMyContestInterests: builder.query<{ contest_ids: string[] }, void>({
+      query: () => '/contest/me/interests',
+      providesTags: ['ContestInterests'],
+    }),
+    addContestInterest: builder.mutation<{ success: boolean; interested: boolean }, string>({
+      query: (contestId) => ({ url: `/contest/${contestId}/interest`, method: 'POST' }),
+      invalidatesTags: ['ContestInterests'],
+    }),
+    removeContestInterest: builder.mutation<{ success: boolean; interested: boolean }, string>({
+      query: (contestId) => ({ url: `/contest/${contestId}/interest`, method: 'DELETE' }),
+      invalidatesTags: ['ContestInterests'],
+    }),
   }),
 });
 
 export const {
+  useGetMyContestInterestsQuery,
+  useAddContestInterestMutation,
+  useRemoveContestInterestMutation,
   useGetContestsQuery,
   useGetContestQuery,
   useGetContestsByStatusQuery,

@@ -16,13 +16,14 @@ import { Clock, ShieldCheck } from 'lucide-react';
 import { useAuth } from '@/store/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { PageLoader } from '@/components/ui/page-loader';
 
 export default function BrandManagerHome() {
   const { user, loading } = useAuth();
 
   // Rendered by /dashboard only when the account has no brand yet.
   if (loading) {
-    return <div className="flex h-full items-center justify-center p-12">Loading…</div>;
+    return <PageLoader />;
   }
 
   return (

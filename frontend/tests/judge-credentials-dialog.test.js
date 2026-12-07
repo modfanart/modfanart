@@ -292,8 +292,9 @@ describe('manage-opportunity-content integration point', () => {
   it('no longer hands the temporary password to alert()', () => {
     // Rendering the 1000-line page with its RTK Query hooks would prove the
     // same thing at far greater cost.
+    // The page no longer uses alert() at all (errors are toasts, confirms use
+    // the ConfirmProvider dialog), so zero calls is the expected state.
     const args = alertArguments(source);
-    assert.ok(args.length > 0, 'sanity: the page still uses alert() elsewhere');
     for (const arg of args) {
       assert.ok(!arg.includes('tempPassword'), `alert() still receives the password:\n${arg}`);
     }

@@ -21,7 +21,7 @@ function emptyContest(): Omit<ContestData, 'id'> {
       name: '',
       logoInitial: '',
       logoUrl: null,
-      accentColor: '#2563eb',
+      accentColor: '#9747ff', // MOD purple; brands can change it
       bgColor: '#f4f6fb',
       surfaceColor: '#ffffff',
     },
@@ -169,7 +169,6 @@ export default function NewContestForm() {
   const onSubmit = async (data: Omit<ContestData, 'id'>) => {
     // TODO: call your API here, e.g.:
     // await fetch('/api/contests', { method: 'POST', body: JSON.stringify(data) });
-    console.log('Submitting contest:', data);
   };
   const [step, setStep] = useState(1);
   const [form, setForm] = useState<Omit<ContestData, 'id'>>(emptyContest());
@@ -530,7 +529,7 @@ export default function NewContestForm() {
                           set('timeline', t);
                         }}
                       />
-                      <button
+                      <button aria-label="Remove timeline entry"
                         type="button"
                         className="ncf-btn-ghost"
                         onClick={() =>
@@ -614,7 +613,7 @@ export default function NewContestForm() {
                       />
                     </div>
                   </div>
-                  <button
+                  <button aria-label="Remove prize"
                     type="button"
                     className="ncf-btn-ghost ncf-prize-del"
                     onClick={() =>
@@ -691,7 +690,7 @@ export default function NewContestForm() {
                           set('judging.criteria', cr);
                         }}
                       />
-                      <button
+                      <button aria-label="Remove judging criterion"
                         type="button"
                         className="ncf-btn-ghost"
                         onClick={() =>
@@ -786,7 +785,7 @@ export default function NewContestForm() {
                           set('faq', f);
                         }}
                       />
-                      <button
+                      <button aria-label="Remove FAQ"
                         type="button"
                         className="ncf-btn-ghost"
                         onClick={() =>
@@ -824,7 +823,7 @@ export default function NewContestForm() {
                       set('overviewParagraphs', ps);
                     }}
                   />
-                  <button
+                  <button aria-label="Remove paragraph"
                     type="button"
                     className="ncf-btn-ghost"
                     onClick={() =>
@@ -913,20 +912,21 @@ export default function NewContestForm() {
 
 const CSS = `
   .ncf-wrap {
-    --ncf-accent: #2563eb;
-    --ncf-accent-soft: rgba(37,99,235,0.10);
-    --ncf-bg: #f4f6fb;
-    --ncf-surface: #ffffff;
-    --ncf-text: #0f172a;
-    --ncf-text-soft: #64748b;
-    --ncf-border: #dbe3ef;
-    --ncf-radius: 18px;
+    /* Mapped to MOD design tokens (styles/globals.css) — was Tailwind blue + slate. */
+    --ncf-accent: hsl(var(--primary));
+    --ncf-accent-soft: hsl(var(--primary) / 0.10);
+    --ncf-bg: hsl(var(--muted));
+    --ncf-surface: hsl(var(--card));
+    --ncf-text: hsl(var(--foreground));
+    --ncf-text-soft: hsl(var(--muted-foreground));
+    --ncf-border: hsl(var(--border));
+    --ncf-radius: var(--radius);
     --ncf-shadow: 0 10px 28px rgba(15,23,42,0.06);
     width: 100%;
     min-height: 100vh;
     background: var(--ncf-bg);
     padding: 32px 16px 80px;
-    font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+    font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
     color: var(--ncf-text);
     box-sizing: border-box;
   }
@@ -964,13 +964,13 @@ const CSS = `
     background: var(--ncf-accent-soft);
   }
   .ncf-step.is-done {
-    border-color: #15803d;
-    color: #15803d;
-    background: #ecfdf3;
+    border-color: hsl(var(--success-strong));
+    color: hsl(var(--success-strong));
+    background: hsl(var(--success-subtle));
   }
   .ncf-step__num {
     width: 22px; height: 22px; border-radius: 50%;
-    background: currentColor; color: #fff;
+    background: currentColor; color: hsl(var(--success-foreground));
     display: grid; place-items: center; font-size: 11px;
     opacity: 0.85;
   }
@@ -1046,24 +1046,24 @@ const CSS = `
     flex-shrink: 0;
     transition: all .18s ease;
   }
-  .ncf-btn-ghost:hover { border-color: #b42318; color: #b42318; }
+  .ncf-btn-ghost:hover { border-color: hsl(var(--destructive-strong)); color: hsl(var(--destructive-strong)); }
 
   .ncf-prize-row {
     display: flex; gap: 10px; align-items: flex-start;
-    background: #f8fafc; border: 1px solid var(--ncf-border);
+    background: hsl(var(--muted)); border: 1px solid var(--ncf-border);
     border-radius: 14px; padding: 14px; margin-bottom: 10px;
   }
   .ncf-prize-del { margin-top: 30px; }
 
   .ncf-faq-row {
     display: flex; gap: 12px; margin-bottom: 14px;
-    background: #f8fafc; border: 1px solid var(--ncf-border);
+    background: hsl(var(--muted)); border: 1px solid var(--ncf-border);
     border-radius: 14px; padding: 14px;
   }
 
   .ncf-review-box {
     background: var(--ncf-accent-soft);
-    border: 1.5px solid rgba(37,99,235,0.18);
+    border: 1.5px solid hsl(var(--primary) / 0.18);
     border-radius: 16px; padding: 20px;
   }
   .ncf-review-box h3 { margin: 4px 0 8px; font-size: 20px; letter-spacing: -0.02em; }
@@ -1082,8 +1082,8 @@ const CSS = `
   }
   .ncf-btn-primary:hover, .ncf-btn-secondary:hover { transform: translateY(-1px); }
   .ncf-btn-primary {
-    background: var(--ncf-accent); color: #fff;
-    box-shadow: 0 8px 20px rgba(37,99,235,0.22);
+    background: var(--ncf-accent); color: hsl(var(--primary-foreground));
+    box-shadow: 0 8px 20px hsl(var(--primary) / 0.22);
   }
   .ncf-btn-secondary {
     background: var(--ncf-surface); color: var(--ncf-text);
@@ -1098,7 +1098,7 @@ const CSS = `
   }
   .ncf-success__icon {
     width: 56px; height: 56px; border-radius: 50%;
-    background: #ecfdf3; color: #15803d;
+    background: hsl(var(--success-subtle)); color: hsl(var(--success-strong));
     font-size: 24px; font-weight: 900;
     display: grid; place-items: center; margin: 0 auto 20px;
   }

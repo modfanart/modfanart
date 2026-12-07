@@ -30,6 +30,7 @@ import Link from 'next/link';
 
 import { loadStripe } from '@stripe/stripe-js';
 import { Elements, CardElement, useStripe, useElements } from '@stripe/react-stripe-js';
+import { useStripeCardStyle } from '@/lib/use-stripe-card-style';
 
 import type { Artwork, ArtworkPricingTier } from '@/services/api/artworkApi';
 
@@ -100,6 +101,7 @@ function LicenseFormContent() {
   const [createSession, { isLoading: isCreating }] = useCreateLicenseCheckoutSessionMutation();
 
   const [selectedTierId, setSelectedTierId] = useState<string | null>(null);
+  const cardStyle = useStripeCardStyle();
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -225,7 +227,10 @@ function LicenseFormContent() {
     );
   }
 
-  if (artwork.status !== 'published' || activeTiers.length === 0 || !selectedTier) {
+  // status is only sent to the creator/admins now; for everyone else the API
+  // returns an artwork only when it is publicly visible, i.e. licensable.
+  const unpublished = !!artwork.status && artwork.status !== 'published';
+  if (unpublished || activeTiers.length === 0 || !selectedTier) {
     return (
       <Alert>
         <Info className="h-5 w-5" />
@@ -351,7 +356,7 @@ function LicenseFormContent() {
                   <Label htmlFor="company">Company / Organization *</Label>
                   <Input id="company" placeholder="Acme Corp" {...form.register('company')} />
                   {form.formState.errors.company && (
-                    <p className="text-sm text-destructive">
+                    <p className="text-sm text-destructive-strong">
                       {form.formState.errors.company.message}
                     </p>
                   )}
@@ -365,7 +370,7 @@ function LicenseFormContent() {
                     {...form.register('website')}
                   />
                   {form.formState.errors.website && (
-                    <p className="text-sm text-destructive">
+                    <p className="text-sm text-destructive-strong">
                       {form.formState.errors.website.message}
                     </p>
                   )}
@@ -381,7 +386,7 @@ function LicenseFormContent() {
                   {...form.register('intendedUsage')}
                 />
                 {form.formState.errors.intendedUsage && (
-                  <p className="text-sm text-destructive">
+                  <p className="text-sm text-destructive-strong">
                     {form.formState.errors.intendedUsage.message}
                   </p>
                 )}
@@ -414,7 +419,7 @@ function LicenseFormContent() {
                     By proceeding, you accept all terms of the selected license type.
                   </p>
                   {form.formState.errors.agreeToTerms && (
-                    <p className="text-sm text-destructive">
+                    <p className="text-sm text-destructive-strong">
                       {form.formState.errors.agreeToTerms.message}
                     </p>
                   )}
@@ -472,16 +477,7 @@ function LicenseFormContent() {
                 <Label>Card Details</Label>
                 <div className="p-4 border rounded-md bg-background">
                   <CardElement
-                    options={{
-                      style: {
-                        base: {
-                          fontSize: '16px',
-                          color: '#32325d',
-                          '::placeholder': { color: '#aab7c4' },
-                        },
-                        invalid: { color: '#fa755a' },
-                      },
-                    }}
+                    options={{ style: cardStyle }}
                   />
                 </div>
                 <p className="text-xs text-muted-foreground">
@@ -528,10 +524,10 @@ function LicenseFormContent() {
 
             <div className="bg-success-subtle border border-success/30 rounded-lg p-4 text-left">
               <div className="flex items-start gap-3">
-                <CheckCircle2 className="h-5 w-5 text-success mt-0.5 flex-shrink-0" />
+                <CheckCircle2 className="h-5 w-5 text-success-strong mt-0.5 flex-shrink-0" />
                 <div>
-                  <p className="font-medium text-success">Protected Transaction</p>
-                  <p className="text-success text-sm mt-1">
+                  <p className="font-medium text-success-strong">Protected Transaction</p>
+                  <p className="text-success-strong text-sm mt-1">
                     Your payment information is fully encrypted and never touches our servers.
                   </p>
                 </div>

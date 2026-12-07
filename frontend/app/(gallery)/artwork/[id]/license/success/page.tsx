@@ -66,7 +66,7 @@ function Content() {
     <div className="container max-w-3xl py-16">
       <div className="mb-8 text-center">
         <div className="mb-4 inline-flex h-16 w-16 items-center justify-center rounded-full bg-success-subtle">
-          <CheckCircle className="h-8 w-8 text-success" aria-hidden="true" />
+          <CheckCircle className="h-8 w-8 text-success-strong" aria-hidden="true" />
         </div>
         <h1 className="mb-2 text-3xl font-bold">License purchased</h1>
         <p className="text-muted-foreground">Your license is active. A copy has been emailed to you.</p>

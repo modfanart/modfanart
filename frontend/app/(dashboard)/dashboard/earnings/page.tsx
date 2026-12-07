@@ -261,7 +261,7 @@ export default function EarningsPage() {
                       <span
                         className={`rounded-full px-2 py-1 text-xs ${
                           transaction.status === 'Paid'
-                            ? 'bg-success-subtle text-success'
+                            ? 'bg-success-subtle text-success-strong'
                             : 'bg-warning-subtle text-warning-strong'
                         }`}
                       >
@@ -287,7 +287,7 @@ export default function EarningsPage() {
               <CardDescription>A complete record of your earnings</CardDescription>
               <div className="flex items-center space-x-2 pt-4">
                 <Input placeholder="Search transactions..." className="max-w-sm" />
-                <Button variant="outline" size="icon">
+                <Button aria-label="Filter" variant="outline" size="icon">
                   <Filter className="h-4 w-4" />
                 </Button>
               </div>

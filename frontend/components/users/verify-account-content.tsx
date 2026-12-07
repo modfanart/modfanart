@@ -76,7 +76,7 @@ function VerifyEmailContent() {
 
         {status === 'success' && (
           <>
-            <h2 className="text-xl font-semibold text-success">Success ✅</h2>
+            <h2 className="text-xl font-semibold text-success-strong">Success ✅</h2>
             <p className="text-muted-foreground">{message}</p>
             <p className="text-sm text-muted-foreground">Redirecting to login...</p>
           </>
@@ -84,7 +84,7 @@ function VerifyEmailContent() {
 
         {status === 'error' && (
           <>
-            <h2 className="text-xl font-semibold text-destructive">Error ❌</h2>
+            <h2 className="text-xl font-semibold text-destructive-strong">Error ❌</h2>
             <p className="text-muted-foreground">{message}</p>
 
             <Link

@@ -36,7 +36,9 @@ const require = createRequire(import.meta.url);
 const FRONTEND = path.resolve(import.meta.dirname, '..');
 const SRC = path.join(
   FRONTEND,
-  'app/(dashboard)/brand-manager/[slug]/opportunities/[id]/edit/page.tsx'
+  // The live page. The old /brand-manager/[slug]/... copy was unreachable
+  // (next.config.js redirects it) and has been deleted.
+  'app/(dashboard)/dashboard/opportunities/[id]/edit/page.tsx'
 );
 
 const React = require('react');
@@ -141,6 +143,9 @@ before(() => {
       };
     }
     if (request === 'lucide-react') return iconProxy;
+    if (request === '@/hooks/use-dashboard-params') {
+      return { useDashboardParams: () => ({ id: CONTEST.id, slug: 'the-librarians' }) };
+    }
     if (request === '@/services/api/contestsApi') {
       return {
         useGetContestQuery: () => ({ data: currentContest, isLoading: false, isError: false }),

@@ -1,11 +1,11 @@
 'use client';
 
 import Image from 'next/image';
+import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { LayoutWrapper } from '@/components/layouts/layout-wrapper';
 // SafeImage: renders a real Next/Image when src exists, otherwise a placeholder div
 import { ImageProps } from 'next/image';
-// import { contests } from "@/public/testContests.tsx";
 
 //ICONS
 import arrowImg from '@/assets/images/backgrounds/back_1.png';
@@ -19,7 +19,6 @@ import checklist1 from '@/assets/images/icons/checklist1.png';
 import question1 from '@/assets/images/icons/question1.png';
 import eye1 from '@/assets/images/icons/eye1.png';
 import { useRouter } from 'next/navigation';
-import Link from 'next/dist/client/link';
 
 const contests = [
   {
@@ -94,7 +93,10 @@ export default function HomePage() {
   return (
     <main className="w-full overflow-x-hidden">
       {/* ================= HERO ================= */}
-      <section className="relative w-full h-[80vh] min-h-[420px] overflow-hidden">
+      {/* Content is in normal flow (it used to be absolute), so on small screens
+          the section grows with the text instead of the -mt-36 cards below
+          overlapping it. pb leaves room for those cards. */}
+      <section className="relative w-full min-h-[80vh] overflow-hidden flex justify-center pt-28 pb-44 md:pt-32 md:pb-48">
         {/* BG */}
         <SafeImage
           src="https://res.cloudinary.com/dbsdj2f2l/image/upload/f_auto,q_auto/homepage-1_m1qic6"
@@ -105,26 +107,41 @@ export default function HomePage() {
         <div className="absolute inset-0 bg-black/60" />
 
         {/* HEADLINE */}
-        <div className="absolute top-24 left-1/2 -translate-x-1/2 text-center text-white max-w-3xl px-4 z-20 mb-10">
-          <h1 className="text-5xl font-extrabold leading-tight">
+        <div className="relative z-20 text-center text-white max-w-3xl px-4">
+          <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold leading-tight text-balance">
             TURN <span className="text-primary">FAN ART</span> INTO
             <br />
             OFFICIAL OPPORTUNITIES
           </h1>
-          <p className="mt-4 text-sm text-gray-300">
+          <p className="mt-4 text-sm text-inverse-muted">
             MOD Fan Official is a structured fan licensing platform that connects artists and brands
             through brand-approved submissions, official reviews, and licensed merchandise drops.
             Every design enters through a structured review and licensing process.
           </p>
-          <p className="mt-2 text-sm text-gray-300">
+          <p className="mt-2 text-sm text-inverse-muted">
             Brand approval ensures each release meets official guidelines and quality standards.
             Every licensed drop is backed directly by the IP holder.
           </p>
+
+          {/* H1: the hero had no call to action */}
+          <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3">
+            <Button asChild size="lg" className="rounded-full px-8 w-full sm:w-auto">
+              <Link href="/explore/contests">Browse open contests</Link>
+            </Button>
+            <Button
+              asChild
+              size="lg"
+              variant="outline"
+              className="rounded-full px-8 w-full sm:w-auto bg-transparent text-white border-white/70 hover:bg-white hover:text-foreground"
+            >
+              <Link href="/signup">Create an account</Link>
+            </Button>
+          </div>
         </div>
       </section>
 
       {/* BRIDGING CARDS */}
-      <section className="relative z-20 flex flex-col items-center gap-6 px-4 bg-[#E9E3F5]">
+      <section className="relative z-20 flex flex-col items-center gap-6 px-4 bg-primary-subtle">
         {/* Cards row */}
         <div className="flex justify-center gap-6 flex-wrap -mt-36">
           {[
@@ -161,14 +178,14 @@ export default function HomePage() {
           onClick={() =>
             document.getElementById('featured')?.scrollIntoView({ behavior: 'smooth' })
           }
-          className="rounded-full bg-black text-white text-sm px-6 py-2 hover:bg-background hover:text-foreground transition-colors duration-200"
+          className="rounded-full bg-inverse text-inverse-foreground text-sm px-6 py-2 hover:bg-primary hover:text-primary-foreground transition-colors duration-200"
         >
-          <img src={eye1.src} alt="Info" className="w-4 h-4" /> View Active Contests
+          <img loading="lazy" decoding="async" src={eye1.src} alt="" aria-hidden="true" className="w-4 h-4" /> View Active Contests
         </Button>
       </section>
 
       {/* ================= HOW IT WORKS ================= */}
-      <section className="bg-gradient-to-b from-[#E9E3F5] to-white py-20 px-6 text-center animate-fade-in-up">
+      <section className="bg-gradient-to-b from-primary-subtle to-background py-20 px-6 text-center animate-fade-in-up">
         <div className="max-w-5xl mx-auto">
           <h2 className="text-3xl font-semibold">
             HOW <span className="text-primary">MOD</span> WORKS
@@ -187,7 +204,7 @@ export default function HomePage() {
             ].map((text, i) => (
               <div key={i} className="flex items-center">
                 <div
-                  className={`bg-[#DCD3F2] rounded-xl px-5 py-4 text-xs shadow-sm hover:shadow-lg transition-shadow duration-200 flex items-center justify-center text-center h-full ${
+                  className={`bg-primary/15 rounded-xl px-5 py-4 text-xs shadow-sm hover:shadow-lg transition-shadow duration-200 flex items-center justify-center text-center h-full ${
                     i === 1 ? 'w-[320px]' : 'w-[220px]'
                   }`}
                 >
@@ -196,7 +213,7 @@ export default function HomePage() {
 
                 {i < 2 && (
                   <div className="hidden md:block w-8 flex-shrink-0">
-                    <img src={arrowImg.src} alt="arrow" className="w-8 h-7 object-contain" />
+                    <img loading="lazy" decoding="async" src={arrowImg.src} alt="" aria-hidden="true" className="w-8 h-7 object-contain" />
                   </div>
                 )}
               </div>
@@ -224,7 +241,7 @@ export default function HomePage() {
             <div className="p-10">
               <div className="flex items-center gap-3 mb-4">
                 <span className="w-10 h-10 rounded-full bg-background flex items-center justify-center mb-4">
-                  <img src={award1.src} alt="Award 1" className="w-6 h-6" />
+                  <img loading="lazy" decoding="async" src={award1.src} alt="" aria-hidden="true" className="w-6 h-6" />
                 </span>
 
                 <h3 className="text-2xl font-semibold -translate-y-2">Built for Brands</h3>
@@ -266,7 +283,7 @@ export default function HomePage() {
             <div className="p-10">
               <div className="flex items-center gap-3 mb-4">
                 <span className="w-10 h-10 rounded-full bg-background flex items-center justify-center mb-4">
-                  <img src={palette.src} alt="Paint Palette" className="w-6 h-6" />
+                  <img loading="lazy" decoding="async" src={palette.src} alt="" aria-hidden="true" className="w-6 h-6" />
                 </span>
 
                 <h3 className="text-2xl font-semibold -translate-y-2">Built for Artists</h3>
@@ -388,22 +405,22 @@ export default function HomePage() {
             <div className="flex-1 space-y-7">
               {[
                 {
-                  icon: <img src={idea.src} alt="icon" className="w-5 h-5 object-contain" />,
+                  icon: <img loading="lazy" decoding="async" src={idea.src} alt="" aria-hidden="true" className="w-5 h-5 object-contain" />,
                   color: 'bg-primary-subtle',
                   text: "Fan creativity has always driven fandom forward. Licensing systems just weren't built to include it.",
                 },
                 {
-                  icon: <img src={award2.src} alt="icon" className="w-5 h-5 object-contain" />,
+                  icon: <img loading="lazy" decoding="async" src={award2.src} alt="" aria-hidden="true" className="w-5 h-5 object-contain" />,
                   color: 'bg-primary-subtle',
                   text: 'We believe fan art deserves structure, not chaos. We believe brands should be able to collaborate without risk.',
                 },
                 {
-                  icon: <img src={checklist1.src} alt="icon" className="w-5 h-5 object-contain" />,
+                  icon: <img loading="lazy" decoding="async" src={checklist1.src} alt="" aria-hidden="true" className="w-5 h-5 object-contain" />,
                   color: 'bg-primary-subtle',
                   text: 'And we believe official pathways create better outcomes than gray areas ever could.',
                 },
                 {
-                  icon: <img src={question1.src} alt="icon" className="w-5 h-5 object-contain" />,
+                  icon: <img loading="lazy" decoding="async" src={question1.src} alt="" aria-hidden="true" className="w-5 h-5 object-contain" />,
                   color: 'bg-primary-subtle',
                   text: 'Artists were left guessing what was allowed. Brands were left choosing between enforcement or silence. MOD exists to change that.',
                 },
@@ -424,7 +441,7 @@ export default function HomePage() {
               {/* Left image column — offset down */}
               <div className="flex flex-col gap-3 mt-10">
                 {[images[0], images[2]].map((src, i) => (
-                  <img
+                  <img loading="lazy" decoding="async"
                     key={i}
                     src={src}
                     alt={`Fan art ${i + 1}`}
@@ -436,7 +453,7 @@ export default function HomePage() {
               {/* Right image column — sits higher */}
               <div className="flex flex-col gap-3">
                 {[images[1], images[3]].map((src, i) => (
-                  <img
+                  <img loading="lazy" decoding="async"
                     key={i}
                     src={src}
                     alt={`Fan art ${i + 2}`}
@@ -453,7 +470,7 @@ export default function HomePage() {
               onClick={() => router.push('/about')}
               className="rounded-full px-8 py-2 bg-foreground text-background text-sm flex items-center gap-2 hover:bg-foreground"
             >
-              <img src={info.src} alt="Info" className="w-4 h-4" /> About Us
+              <img loading="lazy" decoding="async" src={info.src} alt="" aria-hidden="true" className="w-4 h-4" /> About Us
             </Button>
           </div>
         </div>
@@ -473,7 +490,7 @@ export default function HomePage() {
             <h2 className="text-4xl font-bold">
               READY TO <span className="text-primary">GET STARTED?</span>
             </h2>
-            <p className="mt-4 text-gray-300 text-sm">
+            <p className="mt-4 text-inverse-muted text-sm">
               Whether you're a brand looking to activate your fandom safely or an artist looking to
               monetize fan art legally, MOD Fan Official gives you a clear place to start.
             </p>
@@ -489,7 +506,7 @@ export default function HomePage() {
               ))}
             </div>
 
-            <p className="mt-6 text-gray-300 text-lg">
+            <p className="mt-6 text-inverse-muted text-lg">
               Turn fan passion into official partnerships.
             </p>
 

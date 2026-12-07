@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
-import { Gavel } from 'lucide-react';
+import { Gavel, Settings } from 'lucide-react';
 
 import { useAuth } from '@/store/AuthContext';
 import { sidebarConfig } from '@/hooks/sidebar.config';
@@ -11,6 +11,8 @@ import { getBasePath } from '@/hooks/getBasePath';
 import { useJudgeAreaHref } from '@/hooks/use-judge-area-href';
 import { useActiveBrand } from '@/hooks/use-active-brand';
 import { cn } from '@/lib/utils';
+import { isNavActive } from '@/lib/nav-active';
+import { isBrandRole } from '@/lib/marketplace/roles';
 
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Button } from '@/components/ui/button';
@@ -20,6 +22,7 @@ export default function Sidebar({ onClose }: { onClose?: () => void }) {
   const pathname = usePathname();
   const { user } = useAuth();
 
+  // From main (PR #115). Not used by the nav yet; kept for permission-gated items.
   const permissions = user?.role?.permissions ?? {};
 
   const hasPermission = (permission?: string) => {
@@ -32,6 +35,7 @@ export default function Sidebar({ onClose }: { onClose?: () => void }) {
 
     return permissions[permission] === true;
   };
+  void hasPermission;
 
   // Judging is granted per contest through contest_judges, not through a role,
   // so it cannot come from sidebarConfig (which is keyed on user.role.name).
@@ -73,6 +77,8 @@ export default function Sidebar({ onClose }: { onClose?: () => void }) {
     ...(judgeHref ? [{ name: 'Judging', href: judgeHref, icon: Gavel }] : []),
   ];
 
+  const navHrefs = navigation.map((item) => item.href);
+
   return (
     <aside className="flex flex-col h-full w-72 bg-background border-r">
       {brands.length > 1 && (
@@ -100,41 +106,60 @@ export default function Sidebar({ onClose }: { onClose?: () => void }) {
             // The first item (Overview) is the dashboard root, a prefix of every other
             // route — match it exactly or it would always look active.
             const isRoot = item.href === basePath;
-            const isActive =
-              item.href !== '#' && (isRoot ? pathname === item.href : pathname.startsWith(item.href));
+            // Others use isNavActive so 'Store' is not also lit on 'Products'
+            // (/dashboard/store/products).
+            const isActive = isRoot
+              ? pathname === item.href
+              : isNavActive(pathname, item.href, navHrefs.filter((h) => h !== basePath));
 
+            // D5: was <Link><Button/></Link> — a button inside a link (invalid
+            // HTML, two tab stops per item). asChild renders a single <a>.
             return (
-              <Link
+              <Button
                 key={item.name}
-                href={item.href}
-                onClick={() => onClose?.()} // 🔥 CLOSE ON MOBILE CLICK
+                asChild
+                variant={isActive ? 'default' : 'ghost'}
+                className={cn(
+                  'w-full justify-start gap-3 rounded-lg',
+                  !isActive && 'text-muted-foreground hover:text-foreground'
+                )}
               >
-                <Button
-                  variant={isActive ? 'default' : 'ghost'}
-                  className={cn(
-                    'w-full justify-start gap-3 rounded-lg',
-                    item.href === '#' && 'opacity-50 cursor-not-allowed',
-                    !isActive && 'text-muted-foreground hover:text-foreground'
-                  )}
+                <Link
+                  href={item.href}
+                  aria-current={isActive ? 'page' : undefined}
+                  onClick={() => onClose?.()}
                 >
-                  <item.icon className="h-5 w-5" />
+                  <item.icon className="h-5 w-5" aria-hidden="true" />
                   {item.name}
-                </Button>
-              </Link>
+                </Link>
+              </Button>
             );
           })}
         </div>
       </ScrollArea>
 
-      <Separator />
-
-      <div className="p-4">
-        <Button variant="outline" className="w-full justify-start gap-2">
-          <Link href="/settings">
-            <span className="text-sm font-medium">Settings</span>
-          </Link>
-        </Button>
-      </div>
+      {/* One Settings entry per role. main (PR #115) took Settings out of the
+          brand nav list, so brands get this button too: theirs is the brand
+          settings page. Shown only if the nav list doesn't already have it. */}
+      {!navigation.some((item) => item.name === 'Settings') && (
+        <>
+          <Separator />
+          <div className="p-4">
+            <Button variant="outline" className="w-full justify-start gap-2" asChild>
+              <Link
+                href={isBrandRole(user?.role?.name) ? '/dashboard/settings' : '/settings'}
+                aria-current={
+                  pathname === '/settings' || pathname === '/dashboard/settings' ? 'page' : undefined
+                }
+                onClick={() => onClose?.()}
+              >
+                <Settings className="h-4 w-4" aria-hidden="true" />
+                Settings
+              </Link>
+            </Button>
+          </div>
+        </>
+      )}
     </aside>
   );
 }

@@ -427,7 +427,7 @@ export default function NewContestSubmissionPage() {
               {/* ─── Image Upload ─── */}
               <div className="space-y-3">
                 <FormLabel>
-                  Artwork Files <span className="text-destructive">*</span> (max 20MB each)
+                  Artwork Files <span className="text-destructive-strong">*</span> (max 20MB each)
                 </FormLabel>
 
                 {capReached ? (
@@ -451,7 +451,7 @@ export default function NewContestSubmissionPage() {
                                   <span className="text-xs">PDF</span>
                                 </div>
                               ) : (
-                                <img
+                                <img loading="lazy" decoding="async"
                                   src={item.previewUrl}
                                   alt={item.title}
                                   className="object-cover w-full h-full"
@@ -464,11 +464,11 @@ export default function NewContestSubmissionPage() {
                               )}
                               {item.status === 'success' && (
                                 <div className="absolute top-1 right-1 bg-background rounded-full">
-                                  <CheckCircle2 className="h-5 w-5 text-success" />
+                                  <CheckCircle2 className="h-5 w-5 text-success-strong" />
                                 </div>
                               )}
                               {!isBatchSubmitting && item.status !== 'success' && (
-                                <button
+                                <button aria-label="Remove file"
                                   type="button"
                                   onClick={() => removeItem(item.id)}
                                   className="absolute top-1 right-1 bg-black/60 hover:bg-black/80 rounded-full p-1"
@@ -485,7 +485,7 @@ export default function NewContestSubmissionPage() {
                               className="border-0 rounded-none text-xs h-8 focus-visible:ring-0"
                             />
                             {item.status === 'error' && (
-                              <p className="text-[11px] text-destructive px-2 pb-1">{item.error}</p>
+                              <p className="text-xs text-destructive-strong px-2 pb-1">{item.error}</p>
                             )}
                           </div>
                         ))}
@@ -494,8 +494,17 @@ export default function NewContestSubmissionPage() {
 
                     {remaining > 0 && !isBatchSubmitting && (
                       <div
-                        className="border-2 border-dashed rounded-xl p-6 text-center cursor-pointer transition border-border hover:border-primary/70 hover:bg-muted/70"
+                        role="button"
+                        tabIndex={0}
+                        aria-label="Choose files to upload"
+                        className="border-2 border-dashed rounded-xl p-6 text-center cursor-pointer transition border-border hover:border-primary/70 hover:bg-muted/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         onClick={() => fileInputRef.current?.click()}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            fileInputRef.current?.click();
+                          }
+                        }}
                       >
                         <input
                           ref={fileInputRef}
@@ -518,7 +527,7 @@ export default function NewContestSubmissionPage() {
                     )}
                   </>
                 )}
-                {fileError && <p className="text-sm text-destructive font-medium">{fileError}</p>}
+                {fileError && <p className="text-sm text-destructive-strong font-medium">{fileError}</p>}
               </div>
 
               <Separator />
@@ -629,7 +638,7 @@ export default function NewContestSubmissionPage() {
                       {selectedTags.map((tag) => (
                         <Badge key={tag} variant="secondary" className="gap-1 pr-1">
                           {tag}
-                          <button
+                          <button aria-label={`Remove tag ${tag}`}
                             type="button"
                             onClick={(e) => {
                               e.stopPropagation();

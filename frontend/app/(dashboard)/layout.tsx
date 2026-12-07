@@ -5,9 +5,12 @@ import { usePathname, useRouter } from 'next/navigation';
 
 import { useAuth } from '@/store/AuthContext';
 import Sidebar from '@/components/layouts/sidebar';
+import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
+import { Skeleton } from '@/components/ui/skeleton';
 import DashboardHeader from '@/components/dashboard/dashboard-header';
 import { getBasePath } from '@/hooks/getBasePath';
 import { canOpenDashboardPath } from '@/lib/dashboard-routes';
+import { loginWithReturnTo } from '@/lib/auth/redirect';
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
@@ -23,7 +26,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     if (loading) return;
 
     if (!user) {
-      router.replace('/login');
+      // Send them back here after signing in (login reads ?from=).
+      router.replace(loginWithReturnTo(pathname));
       return;
     }
 
@@ -35,31 +39,33 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     }
   }, [user, loading, pathname, router]);
 
-  /* =========================================================
-     ESC KEY CLOSE (MOBILE UX)
-  ========================================================= */
-  useEffect(() => {
-    const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setSidebarOpen(false);
-    };
-
-    window.addEventListener('keydown', handleEsc);
-    return () => window.removeEventListener('keydown', handleEsc);
-  }, []);
-
-  /* =========================================================
-     LOCK BODY SCROLL WHEN OPEN
-  ========================================================= */
-  useEffect(() => {
-    if (sidebarOpen) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = '';
-    }
-  }, [sidebarOpen]);
-
   if (loading || !user) {
-    return <div className="h-screen flex items-center justify-center">Loading...</div>;
+    // D7: skeleton of the shell instead of a bare "Loading..." line.
+    return (
+      <div className="h-screen flex flex-col" role="status" aria-label="Loading dashboard">
+        <div className="h-14 border-b flex items-center gap-3 px-4">
+          <Skeleton className="h-7 w-24" />
+          <div className="flex-1" />
+          <Skeleton className="h-8 w-8 rounded-full" />
+        </div>
+        <div className="flex flex-1">
+          <div className="hidden lg:flex w-72 flex-col gap-2 border-r p-4">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <Skeleton key={i} className="h-9 w-full" />
+            ))}
+          </div>
+          <div className="flex-1 space-y-4 p-6">
+            <Skeleton className="h-8 w-56" />
+            <div className="grid gap-4 sm:grid-cols-3">
+              <Skeleton className="h-28" />
+              <Skeleton className="h-28" />
+              <Skeleton className="h-28" />
+            </div>
+            <Skeleton className="h-64" />
+          </div>
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -73,25 +79,15 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           <Sidebar />
         </div>
 
-        {/* MOBILE SIDEBAR (ALWAYS MOUNTED FOR ANIMATION) */}
-        <div className="lg:hidden">
-          {/* BACKDROP */}
-          <div
-            className={`fixed inset-0 bg-black/40 z-40 transition-opacity duration-300 ${
-              sidebarOpen ? 'opacity-100 visible' : 'opacity-0 invisible'
-            }`}
-            onClick={() => setSidebarOpen(false)}
-          />
-
-          {/* DRAWER */}
-          <div
-            className={`fixed top-0 left-0 h-full w-72 bg-background z-50 shadow-lg transition-transform duration-300 ${
-              sidebarOpen ? 'translate-x-0' : '-translate-x-full'
-            }`}
-          >
+        {/* MOBILE SIDEBAR — D6: was a hand-rolled drawer with no close button,
+            focus trap or dialog role. Sheet (Radix Dialog) provides all of that,
+            plus Esc-to-close and scroll lock. */}
+        <Sheet open={sidebarOpen} onOpenChange={setSidebarOpen}>
+          <SheetContent side="left" className="w-72 p-0 lg:hidden">
+            <SheetTitle className="sr-only">Dashboard navigation</SheetTitle>
             <Sidebar onClose={() => setSidebarOpen(false)} />
-          </div>
-        </div>
+          </SheetContent>
+        </Sheet>
 
         {/* MAIN */}
         <main className="flex-1 overflow-y-auto">{children}</main>

@@ -15,6 +15,9 @@ const router = express.Router();
 // restored its Firebase token. Registered BEFORE the global auth guard.
 router.get("/by-username/:username", optionalAuth, UserController.getUserByUsername);
 
+// Sitemap feed: artists with public work (/artist/<username> pages).
+router.get("/public-artists", UserController.listPublicArtists);
+
 // Public artist directory (ART-08: /explore and /explore/artists called the
 // authenticated, email-returning /users/all and got 401s). Non-admins only
 // get public fields; see controller.

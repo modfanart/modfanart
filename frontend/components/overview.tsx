@@ -3,6 +3,7 @@
 import { Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 
 import { ChartContainer, ChartTooltipContent } from '@/components/ui/chart';
+import { CHART_AXIS } from '@/lib/chart-colors';
 
 const data = [
   {
@@ -52,9 +53,9 @@ export function Overview() {
             bottom: 0,
           }}
         >
-          <XAxis dataKey="name" stroke="#888888" fontSize={12} tickLine={false} axisLine={false} />
+          <XAxis dataKey="name" stroke={CHART_AXIS} fontSize={12} tickLine={false} axisLine={false} />
           <YAxis
-            stroke="#888888"
+            stroke={CHART_AXIS}
             fontSize={12}
             tickLine={false}
             axisLine={false}

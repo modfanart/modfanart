@@ -10,7 +10,7 @@ export const metadata = {
 
 export default function ResourcesPage() {
   return (
-    <div className="container pt-24 pb-12 md:pb-16 lg:pb-24">
+    <div className="container pt-6 pb-12 md:pb-16 lg:pb-24">
       <div className="mx-auto max-w-4xl text-center mb-16">
         <h1 className="text-4xl font-bold tracking-tight sm:text-5xl mb-4">Resources</h1>
         <p className="text-xl text-muted-foreground">

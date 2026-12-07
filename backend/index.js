@@ -148,6 +148,8 @@ const routes = [
   { path: '/api/roles', module: './src/modules/rbac/role.routes.js' },
   { path: '/api/audit', module: './src/modules/audit/audit.routes.js' },
   { path: '/api/artwork', module: './src/modules/artworks/artwork.routes.js' },
+  // Favourites (was never mounted). Plural path matches the frontend client.
+  { path: '/api/artworks', module: './src/modules/artworks/favorite.routes.js' },
   { path: '/api/licenses', module: './src/modules/licenses/license.routes.js' },
   { path: '/api/users', module: './src/modules/users/user.routes.js' },
   { path: '/api/brands', module: './src/modules/brands/brand.routes.js' },
@@ -235,6 +237,22 @@ const staleOrderTimer = setInterval(
   10 * 60 * 1000
 );
 staleOrderTimer.unref();
+
+// "Notify me" on upcoming contests: contests also open when their start date
+// passes, with no edit to hook into, so sweep every 10 minutes.
+const { notifyOpenedContests } = require('./src/modules/contests/services/contest-interest.service');
+const contestOpenTimer = setInterval(
+  async () => {
+    try {
+      const n = await notifyOpenedContests();
+      if (n) console.log(`🔔 Sent ${n} contest-opened notification(s)`);
+    } catch (err) {
+      console.error('Contest-opened sweep failed:', err.message);
+    }
+  },
+  10 * 60 * 1000
+);
+contestOpenTimer.unref();
 
 // Graceful shutdown
 process.on('SIGTERM', () => {

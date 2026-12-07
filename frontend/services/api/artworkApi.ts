@@ -54,6 +54,21 @@ export interface Artwork {
   deleted_at: string | null;
   pricing_tiers?: ArtworkPricingTier[];
   categories?: Category[];
+  // Content-page fields from GET /artwork/:id. status / moderation_status are
+  // only sent to the creator and admins.
+  creator?: { id: string; username: string | null; avatar_url: string | null } | null;
+  provenance?: Array<{
+    contest_id: string;
+    contest_slug: string | null;
+    contest_title: string;
+    entry_status: string;
+    rank: number | null;
+    brand_id: string | null;
+    brand_name: string | null;
+    brand_slug: string | null;
+    brand_logo: string | null;
+  }>;
+  is_owner?: boolean;
 }
 /**
  * Lightweight artwork — returned by /artworks and /artworks/me
@@ -72,6 +87,8 @@ export interface ArtworkListItem {
   creator_id: string;
   created_at: string;
   updated_at?: string; // ← optional
+  /** Public listing (GET /artwork) joins the creator. Never includes email. */
+  creator?: { id: string; username: string | null; avatar_url: string | null } | null;
 }
 
 export interface ArtworkListResponse {
@@ -125,7 +142,23 @@ const artworkApi = createApi({
 
     getArtworks: builder.query<
       ArtworkListResponse,
-      { page?: number; limit?: number; status?: string; category?: string } | void
+      {
+        page?: number | undefined;
+        limit?: number | undefined;
+        status?: string | undefined;
+        category?: string | undefined;
+        /** newest (default) or popular (favourites, then views) */
+        sort?: 'newest' | 'popular' | undefined;
+        /** only artworks created in the last N days */
+        since_days?: number | undefined;
+        /** brand id or slug */
+        brand?: string | undefined;
+        /** creator (user) id — "More from this artist" */
+        creator?: string | undefined;
+        /** tag slug or name */
+        tag?: string | undefined;
+        search?: string | undefined;
+      } | void
     >({
       query: (params) => {
         const queryParams: Record<string, string | number> = {};
@@ -134,6 +167,12 @@ const artworkApi = createApi({
         if (params?.limit) queryParams['limit'] = params.limit;
         if (params?.status) queryParams['status'] = params.status;
         if (params?.category) queryParams['category'] = params.category;
+        if (params?.sort) queryParams['sort'] = params.sort;
+        if (params?.since_days) queryParams['since_days'] = params.since_days;
+        if (params?.brand) queryParams['brand'] = params.brand;
+        if (params?.creator) queryParams['creator'] = params.creator;
+        if (params?.tag) queryParams['tag'] = params.tag;
+        if (params?.search) queryParams['search'] = params.search;
 
         return {
           url: '/artwork',
@@ -158,19 +197,27 @@ const artworkApi = createApi({
     // ────────────────────────────────────────────────
     getArtworksByCreator: builder.query<
       ArtworkListResponse,
-      { creatorId: string; page?: number; limit?: number; search?: string }
+      {
+        creatorId: string;
+        page?: number;
+        limit?: number;
+        search?: string;
+        sort?: 'newest' | 'popular' | undefined;
+      }
     >({
-      query: ({ creatorId, page, limit, search }) => {
+      query: ({ creatorId, page, limit, search, sort }) => {
         // Use a literal union type instead of broad Record<string, ...>
         const params: Partial<{
           page: number;
           limit: number;
           search: string;
+          sort: 'newest' | 'popular';
         }> = {};
 
         if (page != null) params.page = page;
         if (limit != null) params.limit = limit;
         if (search?.trim()) params.search = search.trim();
+        if (sort) params.sort = sort;
 
         const base = {
           url: `/by-creator/${creatorId}`,

@@ -164,7 +164,7 @@ export const columns: ColumnDef<Submission>[] = [
         approved: {
           label: 'Approved',
           variant: 'secondary' as const,
-          className: 'bg-success-subtle text-success',
+          className: 'bg-success-subtle text-success-strong',
         },
         licensed: {
           label: 'Licensed',

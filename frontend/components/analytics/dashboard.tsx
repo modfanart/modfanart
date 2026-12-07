@@ -32,6 +32,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { CHART_COLORS } from '@/lib/chart-colors';
 type CategoryEntry = {
   category: string;
   count: number;
@@ -71,7 +72,7 @@ type AnalyticsDashboardProps = {
 };
 
 // Colors
-const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#8884D8', '#82CA9D'];
+const COLORS = CHART_COLORS;
 
 export function AnalyticsDashboard({
   data,
@@ -346,7 +347,7 @@ export function AnalyticsDashboard({
                 cy="50%"
                 labelLine={false}
                 outerRadius={80}
-                fill="#8884d8"
+                fill={CHART_COLORS[0]}
                 dataKey="count"
                 nameKey="category"
                 label={({ payload }) => {
@@ -471,10 +472,10 @@ export function AnalyticsDashboard({
                           <span
                             className={`px-2 py-1 rounded text-xs ${
                               ip.approvalRate >= 70
-                                ? 'bg-success-subtle text-success'
+                                ? 'bg-success-subtle text-success-strong'
                                 : ip.approvalRate >= 40
                                   ? 'bg-warning-subtle text-warning-strong'
-                                  : 'bg-destructive-subtle text-destructive'
+                                  : 'bg-destructive-subtle text-destructive-strong'
                             }`}
                           >
                             {ip.approvalRate}%

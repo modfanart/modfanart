@@ -130,7 +130,7 @@ export default function ExploreBrandsPage() {
                     <Card className="rounded-2xl hover:shadow-lg transition-all cursor-pointer overflow-hidden">
                       {brand.banner_url && (
                         <div className="h-24 w-full overflow-hidden">
-                          <img
+                          <img loading="lazy" decoding="async"
                             src={brand.banner_url}
                             alt={brand.name}
                             className="h-full w-full object-cover"
@@ -141,7 +141,7 @@ export default function ExploreBrandsPage() {
                       <CardContent className="p-6 space-y-4">
                         <div className="flex items-center gap-3">
                           {brand.logo_url && (
-                            <img
+                            <img loading="lazy" decoding="async"
                               src={brand.logo_url}
                               alt={brand.name}
                               className="h-12 w-12 rounded-lg object-cover border"

@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { CalendarIcon, Users, Trophy, Eye, Award, Clock } from 'lucide-react';
@@ -42,6 +43,12 @@ export default function ArtistOpportunitiesPage() {
   const judgingContests = contests.filter((c: any) => c.status === 'judging');
   const closedContests = contests.filter((c: any) => ['completed', 'archived'].includes(c.status));
 
+  // ART-01 (ported from main's fix to the old /artist/<id> page): on an empty
+  // filtered tab, "Browse" switches to All when the artist has other entries,
+  // instead of sending them away. Declared before the early returns below.
+  const [activeTab, setActiveTab] = useState('all');
+  const showAll = contests.length > 0 ? () => setActiveTab('all') : undefined;
+
   if (isLoading) {
     return (
       <div className="container mx-auto py-10 px-4">
@@ -57,7 +64,7 @@ export default function ArtistOpportunitiesPage() {
   if (isError) {
     return (
       <div className="container mx-auto py-10 px-4 text-center">
-        <p className="text-destructive">
+        <p className="text-destructive-strong">
           Failed to load your opportunities. Please try again later.
         </p>
       </div>
@@ -81,7 +88,7 @@ export default function ArtistOpportunitiesPage() {
         </div>
       </div>
 
-      <Tabs defaultValue="all" className="space-y-8">
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-8">
         <TabsList className="inline-flex h-12 items-center justify-center rounded-xl bg-muted p-1 text-muted-foreground">
           <TabsTrigger value="all" className="rounded-lg px-6">
             All
@@ -104,17 +111,17 @@ export default function ArtistOpportunitiesPage() {
 
         {/* ACTIVE */}
         <TabsContent value="active">
-          <OpportunityGrid items={activeContests} />
+          <OpportunityGrid items={activeContests} onBrowseAll={showAll} />
         </TabsContent>
 
         {/* JUDGING */}
         <TabsContent value="judging">
-          <OpportunityGrid items={judgingContests} showJudgingStatus />
+          <OpportunityGrid items={judgingContests} showJudgingStatus onBrowseAll={showAll} />
         </TabsContent>
 
         {/* CLOSED */}
         <TabsContent value="closed">
-          <OpportunityGrid items={closedContests} isClosed />
+          <OpportunityGrid items={closedContests} isClosed onBrowseAll={showAll} />
         </TabsContent>
       </Tabs>
     </div>
@@ -126,13 +133,15 @@ function OpportunityGrid({
   items,
   isClosed = false,
   showJudgingStatus = false,
+  onBrowseAll,
 }: {
   items: any[];
   isClosed?: boolean;
   showJudgingStatus?: boolean;
+  onBrowseAll?: (() => void) | undefined;
 }) {
   if (items.length === 0) {
-    return <EmptyState isClosed={isClosed} />;
+    return <EmptyState isClosed={isClosed} onBrowseAll={onBrowseAll} />;
   }
 
   return (
@@ -180,7 +189,7 @@ function OpportunityGrid({
               {/* Artist-specific info */}
               {opp.my_entry && (
                 <div className="pt-3 border-t text-sm">
-                  <div className="flex items-center gap-2 text-success">
+                  <div className="flex items-center gap-2 text-success-strong">
                     <Award className="h-4 w-4" />
                     <span>You submitted an entry</span>
                   </div>
@@ -208,7 +217,13 @@ function OpportunityGrid({
 }
 
 // Empty State
-function EmptyState({ isClosed = false }: { isClosed?: boolean }) {
+function EmptyState({
+  isClosed = false,
+  onBrowseAll,
+}: {
+  isClosed?: boolean;
+  onBrowseAll?: (() => void) | undefined;
+}) {
   return (
     <div className="flex flex-col items-center justify-center py-20 text-center border border-dashed rounded-2xl">
       <Trophy className="h-16 w-16 text-muted-foreground mb-4" />
@@ -218,9 +233,15 @@ function EmptyState({ isClosed = false }: { isClosed?: boolean }) {
           ? "You haven't participated in any closed opportunities yet."
           : "You haven't submitted to any opportunities yet."}
       </p>
-      <Button asChild className="mt-6">
-        <Link href="/explore/contests">Browse Opportunities</Link>
-      </Button>
+      {onBrowseAll ? (
+        <Button className="mt-6" onClick={onBrowseAll}>
+          Show all my opportunities
+        </Button>
+      ) : (
+        <Button asChild className="mt-6">
+          <Link href="/explore/contests">Browse Opportunities</Link>
+        </Button>
+      )}
     </div>
   );
 }

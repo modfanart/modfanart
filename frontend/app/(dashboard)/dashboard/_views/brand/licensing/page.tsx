@@ -28,6 +28,7 @@ import { Input } from '@/components/ui/input';
 
 import { CheckCircle, XCircle, Clock, Search } from 'lucide-react';
 import Image from 'next/image';
+import { PageLoader } from '@/components/ui/page-loader';
 
 export default function LicenseRequestsPage() {
   // ─────────────────────────────────────────────
@@ -92,13 +93,13 @@ export default function LicenseRequestsPage() {
         );
       case 'approved':
         return (
-          <Badge className="bg-success-subtle text-success border-success/30 flex gap-1">
+          <Badge className="bg-success-subtle text-success-strong border-success/30 flex gap-1">
             <CheckCircle className="h-3 w-3" /> Approved
           </Badge>
         );
       case 'rejected':
         return (
-          <Badge className="bg-destructive-subtle text-destructive border-destructive/30 flex gap-1">
+          <Badge className="bg-destructive-subtle text-destructive-strong border-destructive/30 flex gap-1">
             <XCircle className="h-3 w-3" /> Rejected
           </Badge>
         );
@@ -141,7 +142,7 @@ export default function LicenseRequestsPage() {
         <div className="text-sm">
           <p className="font-medium">{request.artworkTitle}</p>
           <p>{request.licenseType}</p>
-          <p className="text-success">{request.duration}</p>
+          <p className="text-success-strong">{request.duration}</p>
         </div>
       </CardContent>
 
@@ -155,11 +156,11 @@ export default function LicenseRequestsPage() {
   // Now safe to do early returns
   // ─────────────────────────────────────────────
   if (authLoading || isLoading) {
-    return <div className="p-6">Loading...</div>;
+    return <PageLoader label="Loading licensing requests" />;
   }
 
   if (!user) {
-    return <div className="p-6 text-destructive">Unauthorized</div>;
+    return <div className="p-6 text-destructive-strong">Unauthorized</div>;
   }
 
   // ─────────────────────────────────────────────

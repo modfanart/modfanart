@@ -67,7 +67,7 @@ export function DebugPanel() {
           <h4 className="text-sm font-medium mb-1">Auth Status</h4>
           <div className="text-sm">
             Status:{' '}
-            <span className={isAuthenticated ? 'text-success' : 'text-destructive'}>
+            <span className={isAuthenticated ? 'text-success-strong' : 'text-destructive-strong'}>
               {isAuthenticated ? 'Authenticated' : 'Not Authenticated'}
             </span>
           </div>

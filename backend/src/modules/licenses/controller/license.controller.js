@@ -50,10 +50,20 @@ class LicenseController {
         .selectFrom('licenses')
         .innerJoin('order_items', 'order_items.id', 'licenses.order_item_id')
         .innerJoin('orders', 'orders.id', 'order_items.order_id')
+        // The licensing pages render the artwork and buyer, and the
+        // dashboards chart earnings; none of that was returned, so every row
+        // read "Untitled Artwork" / "Unknown User" and earnings were unknowable.
+        .leftJoin('artworks', 'artworks.id', 'licenses.artwork_id')
+        .leftJoin('users as buyer', 'buyer.id', 'licenses.buyer_id')
         .select([
           'licenses.*',
           'orders.order_number',
           'orders.created_at as order_date',
+          'order_items.unit_price_cents',
+          'order_items.quantity',
+          'artworks.title as artwork_title',
+          'artworks.thumbnail_url as artwork_thumbnail_url',
+          'buyer.username as buyer_username',
         ])
         .where('licenses.seller_id', '=', req.user.id)
         .where('licenses.is_active', '=', true)

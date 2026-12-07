@@ -35,7 +35,7 @@ export default function MarketplacePage() {
         <ProductGridSkeleton />
       ) : isError ? (
         <div className="mx-auto max-w-lg rounded-xl border border-destructive/30 bg-destructive/5 p-10 text-center">
-          <h2 className="text-lg font-semibold text-destructive">Couldn&apos;t load the marketplace</h2>
+          <h2 className="text-lg font-semibold text-destructive-strong">Couldn&apos;t load the marketplace</h2>
           <Button className="mt-4" onClick={() => refetch()}>
             Try again
           </Button>

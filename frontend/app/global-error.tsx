@@ -41,7 +41,7 @@ export default function GlobalError({ error, reset }: ErrorProps) {
         <Card className="w-full max-w-lg shadow-xl border">
           <CardHeader className="flex flex-col items-center text-center space-y-4">
             <div className="flex items-center justify-center w-14 h-14 rounded-full bg-destructive/10">
-              <AlertTriangle className="w-7 h-7 text-destructive" />
+              <AlertTriangle className="w-7 h-7 text-destructive-strong" />
             </div>
 
             <CardTitle className="text-2xl font-semibold">Something went wrong</CardTitle>
@@ -54,7 +54,7 @@ export default function GlobalError({ error, reset }: ErrorProps) {
           <CardContent className="space-y-4">
             {showTechnicalDetails && (
               <div className="rounded-md bg-muted p-3 text-sm max-h-40 overflow-auto border">
-                <p className="font-medium text-destructive">{error.message}</p>
+                <p className="font-medium text-destructive-strong">{error.message}</p>
                 {error.stack && (
                   <pre className="mt-2 text-xs whitespace-pre-wrap opacity-80">{error.stack}</pre>
                 )}

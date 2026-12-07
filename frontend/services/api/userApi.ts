@@ -8,11 +8,26 @@ import { API_BASE_URL } from '..';
  */
 
 export interface UserStats {
+  /** Public artworks for visitors; everything for the owner. */
   artworks_count: number;
   followers_count: number;
   following_count: number;
   likes_received: number;
   views_received: number;
+  wins_count?: number;
+  licensed_count?: number;
+  contests_entered?: number;
+}
+
+/** An announced contest win shown on /artist/<username>. */
+export interface ProfileWin {
+  entry_id: string;
+  rank: number | null;
+  /** Licensed (finalized) wins are public artworks and carry `artwork`. */
+  licensed: boolean;
+  contest: { id: string; title: string; slug: string | null; ended_at: string | null };
+  brand: { id: string; name: string; slug: string; logo_url: string | null } | null;
+  artwork: { id: string; title: string; thumbnail_url: string | null } | null;
 }
 
 export interface UserProfile {
@@ -31,6 +46,8 @@ export interface UserProfile {
   };
 
   profile: {
+    /** Public display name (Settings > Profile); falls back to the username. */
+    display_name?: string | null;
     twitter?: string | null;
     instagram?: string | null;
     facebook?: string | null;
@@ -53,6 +70,7 @@ export interface UserProfile {
   updated_at?: string | null;
 
   stats?: UserStats;
+  wins?: ProfileWin[];
 }
 
 export interface CreateUserRequest {
@@ -258,7 +276,7 @@ export const userApi = createApi({
     }),
 
     getUserByUsername: builder.query<UserProfile, string>({
-      query: (username) => `/by-username/${username}`,
+      query: (username) => `/by-username/${encodeURIComponent(username)}`,
       providesTags: (result, error, username) => [
         { type: 'PublicProfile', id: username.toLowerCase() },
       ],

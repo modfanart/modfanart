@@ -1,5 +1,8 @@
 'use client';
 
+import { RoleView } from '../_views/role-view';
+import { BrandSubmissionsInbox } from '../_views/brand/submissions/inbox';
+
 import { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -45,13 +48,13 @@ import { ArtworkListItem } from '@/services/api/artworkApi'; // type
 const getStatusIcon = (status: string) => {
   switch (status) {
     case 'published':
-      return <CheckCircle className="h-4 w-4 text-success" />;
+      return <CheckCircle className="h-4 w-4 text-success-strong" />;
     case 'draft':
       return <Clock className="h-4 w-4 text-warning-strong" />;
     case 'pending':
       return <Clock className="h-4 w-4 text-warning-strong" />;
     case 'rejected':
-      return <XCircle className="h-4 w-4 text-destructive" />;
+      return <XCircle className="h-4 w-4 text-destructive-strong" />;
     case 'archived':
       return <XCircle className="h-4 w-4 text-muted-foreground" />;
     default:
@@ -62,13 +65,13 @@ const getStatusIcon = (status: string) => {
 const getStatusBadge = (status: string) => {
   switch (status) {
     case 'published':
-      return 'bg-success-subtle text-success';
+      return 'bg-success-subtle text-success-strong';
     case 'draft':
       return 'bg-warning-subtle text-warning-strong';
     case 'pending':
       return 'bg-warning-subtle text-warning-strong';
     case 'rejected':
-      return 'bg-destructive-subtle text-destructive';
+      return 'bg-destructive-subtle text-destructive-strong';
     case 'archived':
       return 'bg-muted text-foreground';
     default:
@@ -76,7 +79,7 @@ const getStatusBadge = (status: string) => {
   }
 };
 
-export default function ManageSubmissionsPage() {
+function ArtistSubmissionsList() {
   const [activeTab, setActiveTab] = useState('all');
   const [deleteId, setDeleteId] = useState<string | null>(null);
 
@@ -87,7 +90,6 @@ export default function ManageSubmissionsPage() {
     isFetching,
     error,
   } = useGetMyArtworksQuery(activeTab === 'all' ? undefined : { status: activeTab });
-  console.log(data);
   // Mutation for delete
   const [deleteArtwork, { isLoading: isDeleting }] = useDeleteArtworkMutation();
 
@@ -106,7 +108,7 @@ export default function ManageSubmissionsPage() {
 
   if (error) {
     return (
-      <div className="flex-1 p-6 text-center text-destructive">
+      <div className="flex-1 p-6 text-center text-destructive-strong">
         Failed to load your submissions. Please try again later.
       </div>
     );
@@ -211,7 +213,7 @@ export default function ManageSubmissionsPage() {
 
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon" className="h-8 w-8">
+                        <Button aria-label="More actions" variant="ghost" size="icon" className="h-8 w-8">
                           <MoreHorizontal className="h-4 w-4" />
                         </Button>
                       </DropdownMenuTrigger>
@@ -231,7 +233,7 @@ export default function ManageSubmissionsPage() {
                         >
                           <AlertDialogTrigger asChild>
                             <DropdownMenuItem
-                              className="text-destructive focus:text-destructive"
+                              className="text-destructive-strong focus:text-destructive-strong"
                               onSelect={(e) => {
                                 e.preventDefault();
                                 setDeleteId(art.id);
@@ -252,7 +254,7 @@ export default function ManageSubmissionsPage() {
                             <AlertDialogFooter>
                               <AlertDialogCancel>Cancel</AlertDialogCancel>
                               <AlertDialogAction
-                                className="bg-destructive hover:bg-destructive/90"
+                                className="bg-destructive-strong hover:bg-destructive/90"
                                 disabled={isDeleting}
                                 onClick={() => handleDelete(art.id)}
                               >
@@ -271,5 +273,18 @@ export default function ManageSubmissionsPage() {
         </TabsContent>
       </Tabs>
     </div>
+  );
+}
+
+
+// The brand sidebar's "Submissions" link opened the list above, which is the
+// signed-in user's *own artworks* - meaningless for a brand manager. Brands
+// now get the entries inbox; artists keep their artwork list.
+export default function ManageSubmissionsPage() {
+  return (
+    <RoleView
+      otherwise="/dashboard"
+      views={{ artist: <ArtistSubmissionsList />, brand: <BrandSubmissionsInbox /> }}
+    />
   );
 }

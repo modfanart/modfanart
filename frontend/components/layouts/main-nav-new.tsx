@@ -1,34 +1,23 @@
 'use client';
 
 import { User } from 'lucide-react';
-import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useEffect, useState } from 'react';
 
 import { useAuth } from '@/store/AuthContext';
-import { useGetUnreadCountQuery } from '@/services/api/notifyApi';
 
 import { SearchModal } from './search-modal';
 import { UserNav } from '../users/user-nav';
 import { MobileMenu } from './mobile-menu';
 import { MobileBottomNav } from './mobile-bottom-nav';
 import { CartButton } from '../marketplace/cart-button';
-
-const authLinks = [
-  { label: 'Explore', href: '/explore' },
-  { label: 'Contests', href: '/explore/contests' },
-  { label: 'Gallery', href: '/gallery' },
-  { label: 'Marketplace', href: '/marketplace' },
-];
-
-const publicLinks = [
-  { label: 'Home', href: '/' },
-  { label: 'For Artists', href: '/for-artists' },
-  { label: 'Marketplace', href: '/marketplace' },
-  { label: 'For Brands', href: '/for-brands' },
-  { label: 'About Us', href: '/about' },
-  { label: 'Book Demo', href: '/contact/sales' },
-];
+import { Logo } from '@/components/brand/logo';
+import { isNavActive } from '@/lib/nav-active';
+import { cn } from '@/lib/utils';
+import { NotificationBell } from './notification-dropdown';
+import { AppLauncher } from './app-launcher';
+import { AUTH_LINKS as authLinks, PUBLIC_LINKS as publicLinks } from '@/lib/nav-config';
 
 export default function MainNav() {
   const pathname = usePathname();
@@ -36,49 +25,66 @@ export default function MainNav() {
 
   const isAuthenticated = !!user && !loading;
 
-  useGetUnreadCountQuery(undefined, {
-    skip: !isAuthenticated,
-    pollingInterval: 30000,
-  });
-
   const links = isAuthenticated ? authLinks : publicLinks;
+  const linkHrefs = links.map((l) => l.href);
+
+  // The bar is fixed over page content; give it a surface once the page scrolls
+  // so the logo and icons stay legible.
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 8);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   return (
     <>
-      <nav className="fixed top-0 left-0 w-full z-50 flex items-center justify-between px-8 py-4">
+      <nav
+        aria-label="Main"
+        className={cn(
+          'fixed top-0 left-0 w-full z-50 flex items-center justify-between px-4 md:px-8 py-4 transition-colors',
+          scrolled && 'bg-background/85 backdrop-blur border-b border-border/60'
+        )}
+      >
         {/* Logo */}
-        <Link href="/" className="flex items-center gap-2.5">
-          <Image
-            src="https://res.cloudinary.com/dbsdj2f2l/image/upload/f_auto,q_auto/867e70cb1593c54c44ee08b54da6901cb70befa1_2_dwusbj"
-            alt="MOD Logo"
-            width={140}
-            height={44}
-            className="h-9 w-auto"
-            priority
-          />
+        {/* Sits on a light pill so the dark wordmark reads over photo heroes too */}
+        <Link
+          href="/"
+          aria-label="MOD home"
+          className="flex items-center rounded-full bg-background/90 backdrop-blur px-4 py-2"
+        >
+          <Logo priority className="h-6 w-auto" />
         </Link>
 
         {/* Center Nav */}
-        <div className="hidden md:flex absolute left-1/2 -translate-x-1/2 bg-background/90 backdrop-blur rounded-full px-6 py-2 items-center gap-6 text-sm font-medium border border-border/60">
-          {links.map(({ label, href }) => {
-            const isActive = pathname === href;
+        {/* lg+ only: with icons the links need the width; below lg the app launcher
+            gives access to every page. */}
+        <div className="hidden lg:flex absolute left-1/2 -translate-x-1/2 bg-background/90 backdrop-blur rounded-full px-2 py-1.5 items-center gap-1 text-sm font-medium border border-border/60">
+          {links.map(({ label, href, icon: Icon }) => {
+            const isActive = isNavActive(pathname ?? '', href, linkHrefs);
 
             return (
               <Link
                 key={href}
                 href={href}
-                className={`transition-colors hover:text-primary ${
-                  isActive ? 'text-primary font-semibold' : 'text-foreground'
-                }`}
+                aria-current={isActive ? 'page' : undefined}
+                className={cn(
+                  'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 transition-colors',
+                  isActive
+                    ? 'bg-primary-subtle text-accent-foreground font-semibold'
+                    : 'text-foreground hover:bg-accent hover:text-accent-foreground'
+                )}
               >
+                <Icon className="h-4 w-4" aria-hidden="true" />
                 {label}
               </Link>
             );
           })}
         </div>
 
-        {/* Right Side */}
-        <div className="flex items-center gap-3">
+        {/* Right Side (tighter on phones: search, cart, launcher, bell, avatar) */}
+        <div className="flex items-center gap-2 md:gap-3">
           <SearchModal />
           <CartButton />
 
@@ -95,10 +101,18 @@ export default function MainNav() {
               </div>
             </>
           ) : isAuthenticated ? (
-            <UserNav />
+            <>
+              {/* App launcher took the Dashboard button's place; Dashboard is
+                  now the first item in the account menu. */}
+              <AppLauncher />
+              <NotificationBell className="bg-background/90 backdrop-blur" />
+              <UserNav />
+            </>
           ) : (
             <>
               <div className="hidden md:flex items-center gap-3">
+                {/* Phones get the launcher's pages inside the ☰ menu instead. */}
+                <AppLauncher />
                 <Link
                   href="/login"
                   aria-label="Log in"

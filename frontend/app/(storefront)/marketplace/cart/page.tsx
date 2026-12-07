@@ -46,7 +46,7 @@ function CartContent() {
   }
 
   if (isError) {
-    return <p className="text-destructive">We couldn&apos;t load your cart. Please refresh.</p>;
+    return <p className="text-destructive-strong">We couldn&apos;t load your cart. Please refresh.</p>;
   }
 
   if (!items.length) {
@@ -213,7 +213,7 @@ function CartContent() {
           )}
 
           {problems.length > 0 && (
-            <p role="alert" className="text-sm text-destructive">
+            <p role="alert" className="text-sm text-destructive-strong">
               Remove or fix the unavailable items to continue.
             </p>
           )}

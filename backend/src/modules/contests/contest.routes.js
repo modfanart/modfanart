@@ -8,6 +8,7 @@ const ContestJudgeController = require('./controller/contestJudge.controller');
 const ContestJudgeScoreController = require('./controller/contestJudgeScore.controller');
 const ContestVoteController = require('./controller/contestVote.controller');
 const ContestWinnerController = require('./controller/contestWinner.controller');
+const ContestInterestController = require('./controller/contestInterest.controller');
 
 const {
   authenticateToken,
@@ -41,6 +42,12 @@ router.use(authenticateToken);
 // captured by the public '/:id' route above.
 router.get('/me/prizes', ContestController.getMyPrizes);
 router.get('/:id/prizes', ContestController.getContestPrizes);
+
+// "Notify me" on upcoming contests (Explore). '/me/interests' is two segments,
+// so the public '/:id' route above can't capture it.
+router.get('/me/interests', ContestInterestController.mine);
+router.post('/:contestId/interest', ContestInterestController.add);
+router.delete('/:contestId/interest', ContestInterestController.remove);
 
 // ====================== PUBLIC ROUTES ======================
 // These routes are protected by auth but data is publicly viewable

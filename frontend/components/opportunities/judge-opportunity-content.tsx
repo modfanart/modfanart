@@ -7,6 +7,7 @@ import {
 } from '@/services/api/contestsApi';
 
 import { JudgeEntryCard } from '@/components/opportunities/judge-entry-card';
+import { PageLoader } from '@/components/ui/page-loader';
 
 export function JudgeOpportunityContent({
   contestId,
@@ -37,11 +38,11 @@ export function JudgeOpportunityContent({
   const entries = entriesData?.entries ?? [];
 
   if (contestLoading || entriesLoading) {
-    return <div className="p-6">Loading...</div>;
+    return <PageLoader />;
   }
 
   if (isError) {
-    return <div className="p-6 text-destructive">Failed to load entries</div>;
+    return <div className="p-6 text-destructive-strong">Failed to load entries</div>;
   }
 
   if (!contest) {

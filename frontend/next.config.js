@@ -16,7 +16,19 @@ const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
   async headers() {
-    return [{ source: '/:path*', headers: securityHeaders }];
+    return [
+      { source: '/:path*', headers: securityHeaders },
+      // The service worker must never be cached by the browser/CDN, or a fix
+      // to it can take days to reach users.
+      {
+        source: '/sw.js',
+        headers: [
+          { key: 'Cache-Control', value: 'no-cache, no-store, must-revalidate' },
+          { key: 'Service-Worker-Allowed', value: '/' },
+          { key: 'Content-Type', value: 'application/javascript; charset=utf-8' },
+        ],
+      },
+    ];
   },
   async redirects() {
     // Legacy / mistyped routes that were linked from the app or shared
@@ -24,6 +36,11 @@ const nextConfig = {
     return [
       { source: '/opportunities', destination: '/explore/contests', permanent: false },
       { source: '/brands/:slug', destination: '/brand/:slug', permanent: true },
+      // Public artist profiles moved from /u/<username> to /artist/<username>
+      // (keyword in the URL, one scheme with /brand/<slug>). 308 keeps
+      // existing links and their search ranking.
+      { source: '/u/:username', destination: '/artist/:username', permanent: true },
+      { source: '/u/:username/:rest*', destination: '/artist/:username', permanent: true },
       { source: '/profile/edit', destination: '/settings', permanent: false },
       { source: '/brand/verify', destination: '/dashboard', permanent: false },
       { source: '/brand', destination: '/dashboard', permanent: false },
@@ -34,9 +51,16 @@ const nextConfig = {
       // /(role)/(username|brand)/route  ->  /dashboard/route
       // Most specific first. Brand links keep the brand via ?brand=<slug>,
       // which hooks/use-active-brand.ts picks up.
+      // /artist/<username> itself is now the artist's PUBLIC profile, so only
+      // the old dashboard sub-pages redirect. (The catch-all used to be
+      // /artist/:u/:rest*, which also matched the bare /artist/<username>.)
       { source: '/artist/:u/my-artworks/:rest*', destination: '/dashboard/artworks/:rest*', permanent: true },
       { source: '/artist/:u/licensing-earnings', destination: '/dashboard/licensing', permanent: true },
-      { source: '/artist/:u/:rest*', destination: '/dashboard/:rest*', permanent: true },
+      {
+        source: '/artist/:u/:section(analytics|earnings|history|opportunities|store)/:rest*',
+        destination: '/dashboard/:section/:rest*',
+        permanent: true,
+      },
       { source: '/brand-manager/:slug/opportunities/create', destination: '/dashboard/opportunities/new?brand=:slug', permanent: true },
       { source: '/brand-manager/:slug/licensing-requests', destination: '/dashboard/licensing?brand=:slug', permanent: true },
       { source: '/brand-manager/:slug/:rest*', destination: '/dashboard/:rest*?brand=:slug', permanent: true },
@@ -48,7 +72,18 @@ const nextConfig = {
       { source: '/judge/:u((?!invite$)[^/]+)/results/:id', destination: '/dashboard/judging/:id/results', permanent: true },
       { source: '/judge/:u((?!invite$)[^/]+)/opportunities', destination: '/dashboard/judging/opportunities', permanent: true },
       { source: '/judge/:u((?!invite$)[^/]+)', destination: '/dashboard/judging', permanent: true },
-      { source: '/notifications', destination: '/settings', permanent: false },
+      // These two pages render hard-coded sample data (fake earnings and an
+      // invented activity log) as if it were the artist's. Real earnings live
+      // on Licensing & Earnings and real activity on the dashboard home.
+      // Remove these lines once the pages are wired to the API.
+      { source: '/dashboard/earnings', destination: '/dashboard/licensing', permanent: false },
+      { source: '/dashboard/history', destination: '/dashboard', permanent: false },
+      { source: '/notifications', destination: '/settings?notifications', permanent: false },
+      // Orders and addresses moved into Settings (lib/settings-url.ts).
+      { source: '/marketplace/orders', destination: '/settings?orders', permanent: true },
+      { source: '/marketplace/orders/:id', destination: '/settings?orders=:id', permanent: true },
+      { source: '/marketplace/addresses', destination: '/settings?addresses', permanent: true },
+      { source: '/orders', destination: '/settings?orders', permanent: true },
       { source: '/admin/:path*', destination: '/', permanent: false },
       { source: '/compliance/:path*', destination: '/', permanent: false },
     ];
@@ -91,4 +126,4 @@ const nextConfig = {
   },
 };
 
-export default nextConfig;
+export default nextConfig;

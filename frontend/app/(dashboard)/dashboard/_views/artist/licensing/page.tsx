@@ -78,7 +78,7 @@ const getLicenseStatusInfo = (
     return {
       displayStatus: 'revoked',
       label: 'Revoked',
-      color: 'bg-destructive-subtle text-destructive border-destructive/30',
+      color: 'bg-destructive-subtle text-destructive-strong border-destructive/30',
       icon: <ShieldX className="h-3.5 w-3.5" />,
     };
   }
@@ -104,7 +104,7 @@ const getLicenseStatusInfo = (
   return {
     displayStatus: 'active',
     label: 'Active',
-    color: 'bg-success-subtle text-success border-success/30 font-medium',
+    color: 'bg-success-subtle text-success-strong border-success/30 font-medium',
     icon: <ShieldCheck className="h-3.5 w-3.5" />,
   };
 };
@@ -220,7 +220,7 @@ export default function LicenseRequestsPage() {
                   key={license.id}
                   className="overflow-hidden hover:shadow-md transition-all duration-200 border"
                 >
-                  <CardHeader className="pb-3 pt-4 px-5 bg-gradient-to-r from-slate-50 to-white">
+                  <CardHeader className="pb-3 pt-4 px-5 bg-muted/40">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-3">
                         <div className="relative h-10 w-10 rounded-md overflow-hidden border bg-muted">
@@ -285,7 +285,7 @@ export default function LicenseRequestsPage() {
                     </div>
 
                     {license.revoked_at && (
-                      <div className="text-xs text-destructive bg-destructive-subtle p-2 rounded border border-destructive/30 mt-2">
+                      <div className="text-xs text-destructive-strong bg-destructive-subtle p-2 rounded border border-destructive/30 mt-2">
                         Revoked on {format(new Date(license.revoked_at), 'MMM d, yyyy')}
                       </div>
                     )}
@@ -301,7 +301,7 @@ export default function LicenseRequestsPage() {
 
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon" className="h-8 w-8">
+                        <Button aria-label="More actions" variant="ghost" size="icon" className="h-8 w-8">
                           <MoreHorizontal className="h-4 w-4" />
                         </Button>
                       </DropdownMenuTrigger>
@@ -322,7 +322,7 @@ export default function LicenseRequestsPage() {
                             <AlertDialog>
                               <AlertDialogTrigger asChild>
                                 <DropdownMenuItem
-                                  className="text-destructive focus:text-destructive focus:bg-destructive-subtle"
+                                  className="text-destructive-strong focus:text-destructive-strong focus:bg-destructive-subtle"
                                   onSelect={(e) => e.preventDefault()}
                                 >
                                   <ShieldX className="mr-2 h-4 w-4" />
@@ -332,7 +332,7 @@ export default function LicenseRequestsPage() {
                               <AlertDialogContent>
                                 <AlertDialogHeader>
                                   <AlertDialogTitle className="flex items-center gap-2">
-                                    <AlertTriangle className="h-5 w-5 text-destructive" />
+                                    <AlertTriangle className="h-5 w-5 text-destructive-strong" />
                                     Revoke License?
                                   </AlertDialogTitle>
                                   <AlertDialogDescription>
@@ -343,7 +343,7 @@ export default function LicenseRequestsPage() {
                                 <AlertDialogFooter>
                                   <AlertDialogCancel>Cancel</AlertDialogCancel>
                                   <AlertDialogAction
-                                    className="bg-destructive hover:bg-destructive/90"
+                                    className="bg-destructive-strong hover:bg-destructive/90"
                                     disabled={isRevoking}
                                     onClick={() => handleRevoke(license.id)}
                                   >

@@ -10,6 +10,7 @@ import { useRouter } from 'next/navigation';
 
 import { useAuth } from '@/store/AuthContext';
 import { dashboardRole, type DashboardRole } from '@/lib/dashboard-routes';
+import { PageLoader } from '@/components/ui/page-loader';
 
 export function RoleView({
   views,
@@ -29,7 +30,7 @@ export function RoleView({
   }, [loading, user, view, otherwise, router]);
 
   if (loading || !user || view === undefined) {
-    return <div className="flex h-full items-center justify-center p-12 text-muted-foreground">Loading…</div>;
+    return <PageLoader variant="cards" />;
   }
   return <>{view}</>;
 }

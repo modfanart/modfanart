@@ -19,6 +19,7 @@ const { db, requireDatabase } = require('../helpers/db');
 const ArtworkController = require('../../src/modules/artworks/controller/artwork.controller');
 const ContestEntryController = require('../../src/modules/contests/controller/contestEntry.controller');
 const ContestWinnerController = require('../../src/modules/contests/controller/contestWinner.controller');
+const ContestController = require('../../src/modules/contests/controller/contest.controller');
 
 /** Minimal Express res double capturing the status/body the controller sends. */
 function makeRes() {
@@ -265,6 +266,51 @@ describe('public gallery lists only finalized winners', () => {
     assert.equal(total, 1);
   });
 
+  // The artwork page (GET /artwork/:id) used to check only published+approved,
+  // which the creator sets themselves. It must follow the gallery rule.
+  async function detail(id, user) {
+    const res = makeRes();
+    await ArtworkController.getArtwork({ params: { id }, user }, res);
+    return res;
+  }
+
+  it('artwork page: public sees the finalized winner, with artist and where it won', async () => {
+    const res = await detail(fx.approved.artworkId);
+    assert.equal(res.statusCode, 200, JSON.stringify(res.body));
+    assert.equal(res.body.creator?.username, `${tag}_owner`);
+    assert.equal(res.body.creator?.email, undefined);
+    assert.equal(res.body.status, undefined, 'internal status is not public');
+    assert.equal(res.body.provenance.length, 1);
+    assert.equal(res.body.provenance[0].contest_id, contestId);
+    assert.equal(res.body.provenance[0].rank, 1);
+  });
+
+  it('artwork page: a self-published entry the brand never approved stays private', async () => {
+    const anon = await detail(fx.pending.artworkId);
+    assert.equal(anon.statusCode, 404);
+    const owner = await detail(fx.pending.artworkId, { id: ownerId });
+    assert.equal(owner.statusCode, 200, 'the creator can still open their own work');
+    assert.equal(owner.body.is_owner, true);
+  });
+
+  it('contest page: lists finalized winners and never exposes the results token', async () => {
+    await db
+      .updateTable('contests')
+      .set({ results_share_token: `${tag}-secret` })
+      .where('id', '=', contestId)
+      .execute()
+      .catch(() => {}); // column missing on the stale local schema
+    const res = makeRes();
+    await ContestController.getContest({ params: { id: contestId } }, res);
+    assert.equal(res.statusCode, 200, JSON.stringify(res.body));
+    assert.equal(res.body.results_share_token, undefined);
+    assert.deepEqual(
+      res.body.winners.map((w) => w.artwork_id),
+      [fx.approved.artworkId]
+    );
+    assert.equal(typeof res.body.entry_count, 'number');
+  });
+
   it('deselecting the winner hides the artwork and resets its licensing progress', async () => {
     const res = await selectWinners([]);
     assert.equal(res.statusCode, 200, JSON.stringify(res.body));
@@ -280,5 +326,8 @@ describe('public gallery lists only finalized winners', () => {
     const { ids, total } = await galleryIds();
     assert.deepEqual(ids, []);
     assert.equal(total, 0);
+
+    // ...and the artwork page closes with it.
+    assert.equal((await detail(fx.approved.artworkId)).statusCode, 404);
   });
 });

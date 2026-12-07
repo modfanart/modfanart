@@ -41,6 +41,7 @@ import {
 
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useActiveBrand } from '@/hooks/use-active-brand';
+import { PageLoader } from '@/components/ui/page-loader';
 
 /* ───────────────── STATUS ───────────────── */
 
@@ -50,7 +51,7 @@ const getStatusBadge = (status: string = 'unknown') => {
   switch (s) {
     case 'published':
     case 'live':
-      return { label: 'Live', variant: 'default' as const, className: 'bg-success' };
+      return { label: 'Live', variant: 'default' as const, className: 'bg-success-strong' };
 
     case 'draft':
       return {
@@ -101,13 +102,13 @@ export default function OpportunitiesManagementPage() {
   const draftContests = contests.filter((c: any) => c.status?.toLowerCase() === 'draft');
 
   if (isLoading) {
-    return <p className="text-center py-12 text-muted-foreground">Loading...</p>;
+    return <PageLoader variant="cards" label="Loading opportunities" />;
   }
 
   if (isError) {
     return (
       <div className="border border-destructive rounded-lg p-6 text-center">
-        <p className="text-destructive font-medium">Failed to load opportunities</p>
+        <p className="text-destructive-strong font-medium">Failed to load opportunities</p>
         <p className="text-sm text-muted-foreground mt-2">
           {(error as any)?.data?.message || 'Something went wrong.'}
         </p>
@@ -240,7 +241,7 @@ function OpportunityGrid({ items, brandBase, isClosed = false }: any) {
                 <div className="absolute bottom-2 right-2">
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" size="icon" className="bg-black/40 text-white">
+                      <Button aria-label="More actions" variant="ghost" size="icon" className="bg-black/40 text-white">
                         <MoreHorizontal className="h-4 w-4" />
                       </Button>
                     </DropdownMenuTrigger>
@@ -265,7 +266,7 @@ function OpportunityGrid({ items, brandBase, isClosed = false }: any) {
                         Generate Judging Link
                       </DropdownMenuItem>
 
-                      <DropdownMenuItem className="text-destructive">
+                      <DropdownMenuItem className="text-destructive-strong">
                         <Trash2 className="mr-2 h-4 w-4" /> Delete
                       </DropdownMenuItem>
                     </DropdownMenuContent>
@@ -342,7 +343,7 @@ function OpportunityGrid({ items, brandBase, isClosed = false }: any) {
                 Generating...
               </div>
             ) : errorMsg ? (
-              <p className="text-sm text-destructive">{errorMsg}</p>
+              <p className="text-sm text-destructive-strong">{errorMsg}</p>
             ) : (
               <div className="p-3 border rounded-md text-sm break-all bg-muted/30">
                 {link || 'No link generated'}

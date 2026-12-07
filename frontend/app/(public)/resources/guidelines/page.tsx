@@ -84,30 +84,30 @@ export default function BrandGuidelinesPage() {
             <Card className="bg-success-subtle border-success/30">
               <CardHeader className="pb-2">
                 <div className="flex items-center space-x-2">
-                  <CheckCircle className="h-5 w-5 text-success" />
-                  <CardTitle className="text-success">Generally Allowed</CardTitle>
+                  <CheckCircle className="h-5 w-5 text-success-strong" />
+                  <CardTitle className="text-success-strong">Generally Allowed</CardTitle>
                 </div>
               </CardHeader>
               <CardContent>
-                <ul className="space-y-2 text-success">
+                <ul className="space-y-2 text-success-strong">
                   <li className="flex items-start">
-                    <CheckCircle className="h-4 w-4 text-success mt-1 mr-2 shrink-0" />
+                    <CheckCircle className="h-4 w-4 text-success-strong mt-1 mr-2 shrink-0" />
                     <span>Original interpretations of characters</span>
                   </li>
                   <li className="flex items-start">
-                    <CheckCircle className="h-4 w-4 text-success mt-1 mr-2 shrink-0" />
+                    <CheckCircle className="h-4 w-4 text-success-strong mt-1 mr-2 shrink-0" />
                     <span>Fan art in your own unique style</span>
                   </li>
                   <li className="flex items-start">
-                    <CheckCircle className="h-4 w-4 text-success mt-1 mr-2 shrink-0" />
+                    <CheckCircle className="h-4 w-4 text-success-strong mt-1 mr-2 shrink-0" />
                     <span>Non-commercial personal projects</span>
                   </li>
                   <li className="flex items-start">
-                    <CheckCircle className="h-4 w-4 text-success mt-1 mr-2 shrink-0" />
+                    <CheckCircle className="h-4 w-4 text-success-strong mt-1 mr-2 shrink-0" />
                     <span>Transformative or parody works</span>
                   </li>
                   <li className="flex items-start">
-                    <CheckCircle className="h-4 w-4 text-success mt-1 mr-2 shrink-0" />
+                    <CheckCircle className="h-4 w-4 text-success-strong mt-1 mr-2 shrink-0" />
                     <span>Clearly labeled fan art</span>
                   </li>
                 </ul>
@@ -117,30 +117,30 @@ export default function BrandGuidelinesPage() {
             <Card className="bg-destructive-subtle border-destructive/30">
               <CardHeader className="pb-2">
                 <div className="flex items-center space-x-2">
-                  <XCircle className="h-5 w-5 text-destructive" />
-                  <CardTitle className="text-destructive">Generally Prohibited</CardTitle>
+                  <XCircle className="h-5 w-5 text-destructive-strong" />
+                  <CardTitle className="text-destructive-strong">Generally Prohibited</CardTitle>
                 </div>
               </CardHeader>
               <CardContent>
-                <ul className="space-y-2 text-destructive">
+                <ul className="space-y-2 text-destructive-strong">
                   <li className="flex items-start">
-                    <XCircle className="h-4 w-4 text-destructive mt-1 mr-2 shrink-0" />
+                    <XCircle className="h-4 w-4 text-destructive-strong mt-1 mr-2 shrink-0" />
                     <span>Direct copies of official artwork</span>
                   </li>
                   <li className="flex items-start">
-                    <XCircle className="h-4 w-4 text-destructive mt-1 mr-2 shrink-0" />
+                    <XCircle className="h-4 w-4 text-destructive-strong mt-1 mr-2 shrink-0" />
                     <span>Unauthorized use of logos or trademarks</span>
                   </li>
                   <li className="flex items-start">
-                    <XCircle className="h-4 w-4 text-destructive mt-1 mr-2 shrink-0" />
+                    <XCircle className="h-4 w-4 text-destructive-strong mt-1 mr-2 shrink-0" />
                     <span>Explicit or adult content of IP characters</span>
                   </li>
                   <li className="flex items-start">
-                    <XCircle className="h-4 w-4 text-destructive mt-1 mr-2 shrink-0" />
+                    <XCircle className="h-4 w-4 text-destructive-strong mt-1 mr-2 shrink-0" />
                     <span>Defamatory or harmful representations</span>
                   </li>
                   <li className="flex items-start">
-                    <XCircle className="h-4 w-4 text-destructive mt-1 mr-2 shrink-0" />
+                    <XCircle className="h-4 w-4 text-destructive-strong mt-1 mr-2 shrink-0" />
                     <span>Claiming ownership of the original IP</span>
                   </li>
                 </ul>
@@ -203,28 +203,28 @@ export default function BrandGuidelinesPage() {
                   </p>
                   <ul className="space-y-3">
                     <li className="flex items-start">
-                      <CheckCircle className="h-5 w-5 text-success mt-0.5 mr-2 shrink-0" />
+                      <CheckCircle className="h-5 w-5 text-success-strong mt-0.5 mr-2 shrink-0" />
                       <span>
                         <strong>Maintain core visual elements</strong> that make the character
                         recognizable, while adding your own artistic interpretation.
                       </span>
                     </li>
                     <li className="flex items-start">
-                      <CheckCircle className="h-5 w-5 text-success mt-0.5 mr-2 shrink-0" />
+                      <CheckCircle className="h-5 w-5 text-success-strong mt-0.5 mr-2 shrink-0" />
                       <span>
                         <strong>Respect the character's personality</strong> and avoid depicting
                         them in ways that contradict their established traits.
                       </span>
                     </li>
                     <li className="flex items-start">
-                      <XCircle className="h-5 w-5 text-destructive mt-0.5 mr-2 shrink-0" />
+                      <XCircle className="h-5 w-5 text-destructive-strong mt-0.5 mr-2 shrink-0" />
                       <span>
                         <strong>Avoid explicit content</strong> featuring characters, especially
                         those from family-friendly IPs.
                       </span>
                     </li>
                     <li className="flex items-start">
-                      <XCircle className="h-5 w-5 text-destructive mt-0.5 mr-2 shrink-0" />
+                      <XCircle className="h-5 w-5 text-destructive-strong mt-0.5 mr-2 shrink-0" />
                       <span>
                         <strong>Don't create offensive or harmful depictions</strong> that could
                         damage the character's reputation or brand.
@@ -244,7 +244,7 @@ export default function BrandGuidelinesPage() {
                   </div>
                   <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-2">
-                      <Badge className="bg-success-subtle text-success">Acceptable</Badge>
+                      <Badge className="bg-success-subtle text-success-strong">Acceptable</Badge>
                       <ul className="text-sm space-y-1">
                         <li>• Original art style</li>
                         <li>• Recognizable character</li>
@@ -252,7 +252,7 @@ export default function BrandGuidelinesPage() {
                       </ul>
                     </div>
                     <div className="space-y-2">
-                      <Badge className="bg-destructive-subtle text-destructive">Unacceptable</Badge>
+                      <Badge className="bg-destructive-subtle text-destructive-strong">Unacceptable</Badge>
                       <ul className="text-sm space-y-1">
                         <li>• Copied official art</li>
                         <li>• Offensive portrayal</li>
@@ -281,21 +281,21 @@ export default function BrandGuidelinesPage() {
                       </span>
                     </li>
                     <li className="flex items-start">
-                      <CheckCircle className="h-5 w-5 text-success mt-0.5 mr-2 shrink-0" />
+                      <CheckCircle className="h-5 w-5 text-success-strong mt-0.5 mr-2 shrink-0" />
                       <span>
                         <strong>Stylized or reimagined versions</strong> of logos may be acceptable
                         if they're clearly transformative and not confused with official branding.
                       </span>
                     </li>
                     <li className="flex items-start">
-                      <XCircle className="h-5 w-5 text-destructive mt-0.5 mr-2 shrink-0" />
+                      <XCircle className="h-5 w-5 text-destructive-strong mt-0.5 mr-2 shrink-0" />
                       <span>
                         <strong>Never use logos or trademarks</strong> in ways that suggest official
                         endorsement or affiliation.
                       </span>
                     </li>
                     <li className="flex items-start">
-                      <XCircle className="h-5 w-5 text-destructive mt-0.5 mr-2 shrink-0" />
+                      <XCircle className="h-5 w-5 text-destructive-strong mt-0.5 mr-2 shrink-0" />
                       <span>
                         <strong>Avoid modifying logos</strong> in ways that could be seen as
                         disparaging or damaging to the brand.
@@ -315,7 +315,7 @@ export default function BrandGuidelinesPage() {
                   </div>
                   <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-2">
-                      <Badge className="bg-success-subtle text-success">Acceptable</Badge>
+                      <Badge className="bg-success-subtle text-success-strong">Acceptable</Badge>
                       <ul className="text-sm space-y-1">
                         <li>• Artistic reinterpretation</li>
                         <li>• Clearly labeled as fan art</li>
@@ -323,7 +323,7 @@ export default function BrandGuidelinesPage() {
                       </ul>
                     </div>
                     <div className="space-y-2">
-                      <Badge className="bg-destructive-subtle text-destructive">Unacceptable</Badge>
+                      <Badge className="bg-destructive-subtle text-destructive-strong">Unacceptable</Badge>
                       <ul className="text-sm space-y-1">
                         <li>• Direct logo copying</li>
                         <li>• Misleading branding</li>
@@ -345,14 +345,14 @@ export default function BrandGuidelinesPage() {
                   </p>
                   <ul className="space-y-3">
                     <li className="flex items-start">
-                      <CheckCircle className="h-5 w-5 text-success mt-0.5 mr-2 shrink-0" />
+                      <CheckCircle className="h-5 w-5 text-success-strong mt-0.5 mr-2 shrink-0" />
                       <span>
                         <strong>Recreating iconic locations</strong> from an IP is generally
                         acceptable when done in your own style.
                       </span>
                     </li>
                     <li className="flex items-start">
-                      <CheckCircle className="h-5 w-5 text-success mt-0.5 mr-2 shrink-0" />
+                      <CheckCircle className="h-5 w-5 text-success-strong mt-0.5 mr-2 shrink-0" />
                       <span>
                         <strong>Adding your own elements</strong> to established worlds can create
                         interesting transformative works.
@@ -366,7 +366,7 @@ export default function BrandGuidelinesPage() {
                       </span>
                     </li>
                     <li className="flex items-start">
-                      <CheckCircle className="h-5 w-5 text-success mt-0.5 mr-2 shrink-0" />
+                      <CheckCircle className="h-5 w-5 text-success-strong mt-0.5 mr-2 shrink-0" />
                       <span>
                         <strong>Creating "what if" scenarios</strong> or alternate versions of
                         established settings is often well-received.
@@ -386,7 +386,7 @@ export default function BrandGuidelinesPage() {
                   </div>
                   <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-2">
-                      <Badge className="bg-success-subtle text-success">Acceptable</Badge>
+                      <Badge className="bg-success-subtle text-success-strong">Acceptable</Badge>
                       <ul className="text-sm space-y-1">
                         <li>• Original interpretation</li>
                         <li>• Expanded universe concepts</li>
@@ -394,7 +394,7 @@ export default function BrandGuidelinesPage() {
                       </ul>
                     </div>
                     <div className="space-y-2">
-                      <Badge className="bg-destructive-subtle text-destructive">Unacceptable</Badge>
+                      <Badge className="bg-destructive-subtle text-destructive-strong">Unacceptable</Badge>
                       <ul className="text-sm space-y-1">
                         <li>• Direct copying of maps/designs</li>
                         <li>• Claiming ownership of the world</li>
@@ -416,14 +416,14 @@ export default function BrandGuidelinesPage() {
                   </p>
                   <ul className="space-y-3">
                     <li className="flex items-start">
-                      <CheckCircle className="h-5 w-5 text-success mt-0.5 mr-2 shrink-0" />
+                      <CheckCircle className="h-5 w-5 text-success-strong mt-0.5 mr-2 shrink-0" />
                       <span>
                         <strong>Illustrating key moments</strong> from the original story in your
                         own style is generally acceptable.
                       </span>
                     </li>
                     <li className="flex items-start">
-                      <CheckCircle className="h-5 w-5 text-success mt-0.5 mr-2 shrink-0" />
+                      <CheckCircle className="h-5 w-5 text-success-strong mt-0.5 mr-2 shrink-0" />
                       <span>
                         <strong>Creating "what if" scenarios</strong> or alternate storylines is
                         often well-received by IP holders.
@@ -437,7 +437,7 @@ export default function BrandGuidelinesPage() {
                       </span>
                     </li>
                     <li className="flex items-start">
-                      <CheckCircle className="h-5 w-5 text-success mt-0.5 mr-2 shrink-0" />
+                      <CheckCircle className="h-5 w-5 text-success-strong mt-0.5 mr-2 shrink-0" />
                       <span>
                         <strong>Sequential art or comics</strong> that tell original stories with
                         established characters can be acceptable with proper licensing.
@@ -457,7 +457,7 @@ export default function BrandGuidelinesPage() {
                   </div>
                   <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-2">
-                      <Badge className="bg-success-subtle text-success">Acceptable</Badge>
+                      <Badge className="bg-success-subtle text-success-strong">Acceptable</Badge>
                       <ul className="text-sm space-y-1">
                         <li>• Alternative storylines</li>
                         <li>• Original scenes with characters</li>
@@ -465,7 +465,7 @@ export default function BrandGuidelinesPage() {
                       </ul>
                     </div>
                     <div className="space-y-2">
-                      <Badge className="bg-destructive-subtle text-destructive">Unacceptable</Badge>
+                      <Badge className="bg-destructive-subtle text-destructive-strong">Unacceptable</Badge>
                       <ul className="text-sm space-y-1">
                         <li>• Copying exact dialogue/scenes</li>
                         <li>• Using unreleased/leaked content</li>
@@ -572,15 +572,15 @@ export default function BrandGuidelinesPage() {
                       <h4 className="font-medium">Always Include:</h4>
                       <ul className="space-y-1">
                         <li className="flex items-start">
-                          <CheckCircle className="h-4 w-4 text-success mt-0.5 mr-2 shrink-0" />
+                          <CheckCircle className="h-4 w-4 text-success-strong mt-0.5 mr-2 shrink-0" />
                           <span>Clear statement that it's fan art</span>
                         </li>
                         <li className="flex items-start">
-                          <CheckCircle className="h-4 w-4 text-success mt-0.5 mr-2 shrink-0" />
+                          <CheckCircle className="h-4 w-4 text-success-strong mt-0.5 mr-2 shrink-0" />
                           <span>Acknowledgment of the original IP owner</span>
                         </li>
                         <li className="flex items-start">
-                          <CheckCircle className="h-4 w-4 text-success mt-0.5 mr-2 shrink-0" />
+                          <CheckCircle className="h-4 w-4 text-success-strong mt-0.5 mr-2 shrink-0" />
                           <span>Disclaimer of any official affiliation</span>
                         </li>
                       </ul>
@@ -1010,7 +1010,7 @@ export default function BrandGuidelinesPage() {
                 <br />
                 YOUR FAN ART?
               </h2>
-              <p className="mt-5 text-sm text-gray-300 max-w-xl mx-auto">
+              <p className="mt-5 text-sm text-inverse-muted max-w-xl mx-auto">
                 Join thousands of artists who are legally licensing their fan art and earning
                 royalties through the MOD Platform.
               </p>

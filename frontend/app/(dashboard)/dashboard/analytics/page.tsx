@@ -1,337 +1,193 @@
 'use client';
 
-import { useState } from 'react';
+// Artist analytics. This page used to render hard-coded sample numbers
+// ("4,821 views", "+16% from last month") as if they were the artist's own.
+// It now shows only what the API actually records: per-artwork views and
+// favourites, and contest entries over time.
+
+import { useMemo, useState } from 'react';
+import Image from 'next/image';
+import Link from 'next/link';
+import { ArrowDown, ArrowUp, Eye, Heart, ImageIcon, Send } from 'lucide-react';
+
+import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { BarChart, LineChart, PieChart } from 'lucide-react';
+import { Skeleton } from '@/components/ui/skeleton';
 import {
-  ResponsiveContainer,
-  AreaChart,
-  Area,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  BarChart as RechartsBarChart,
-  Bar,
-  PieChart as RechartsPieChart,
-  Pie,
-  Cell,
-} from 'recharts';
+  DashboardPage,
+  KpiCard,
+  KpiGrid,
+  PageHeader,
+  RangePicker,
+  TrendChartCard,
+  useDashboardRange,
+} from '@/components/dashboard/kit';
+import { useGetMyArtworksQuery, type ArtworkListItem } from '@/services/api/artworkApi';
+import { useGetMyContestEntriesQuery } from '@/services/api/contestsApi';
+import { bucketSeries, compactNumber, inRange, rangeLabel } from '@/lib/dashboard/metrics';
+import { cn } from '@/lib/utils';
 
-// Sample data for charts
-const viewsData = [
-  { name: 'Jan', views: 400 },
-  { name: 'Feb', views: 300 },
-  { name: 'Mar', views: 600 },
-  { name: 'Apr', views: 800 },
-  { name: 'May', views: 700 },
-  { name: 'Jun', views: 900 },
-  { name: 'Jul', views: 1100 },
-];
-
-const submissionData = [
-  { name: 'Jan', submissions: 4 },
-  { name: 'Feb', submissions: 3 },
-  { name: 'Mar', submissions: 5 },
-  { name: 'Apr', submissions: 7 },
-  { name: 'May', submissions: 2 },
-  { name: 'Jun', submissions: 6 },
-  { name: 'Jul', submissions: 8 },
-];
-
-const categoryData = [
-  { name: 'Fan Art', value: 60 },
-  { name: 'Original', value: 25 },
-  { name: 'Derivative', value: 15 },
-];
-
-const COLORS = ['hsl(var(--primary))', '#36B9CC', '#4E73DF', '#1CC88A'];
+type SortKey = 'views_count' | 'favorites_count' | 'created_at' | 'title';
 
 export default function AnalyticsPage() {
-  const [dateRange, setDateRange] = useState('7d');
+  const [range, setRange] = useDashboardRange('artist-analytics');
+  const [sort, setSort] = useState<{ key: SortKey; dir: 'asc' | 'desc' }>({ key: 'views_count', dir: 'desc' });
+
+  const { data: artworksData, isLoading: artworksLoading } = useGetMyArtworksQuery({ limit: 50 });
+  const { data: entriesData, isLoading: entriesLoading } = useGetMyContestEntriesQuery({ limit: 200 });
+
+  const artworks = useMemo(() => artworksData?.artworks ?? [], [artworksData]);
+  const entries = useMemo(() => entriesData?.entries ?? [], [entriesData]);
+
+  const totals = useMemo(() => {
+    const views = artworks.reduce((s, a) => s + (a.views_count ?? 0), 0);
+    const favs = artworks.reduce((s, a) => s + (a.favorites_count ?? 0), 0);
+    const published = artworks.filter((a) => a.status === 'published').length;
+    return {
+      views,
+      favs,
+      published,
+      perArtwork: artworks.length ? Math.round(views / artworks.length) : 0,
+      favRate: views ? Math.round((favs / views) * 1000) / 10 : null,
+    };
+  }, [artworks]);
+
+  const series = useMemo(
+    () =>
+      bucketSeries(
+        [
+          ...entries.map((e) => ({ d: e.submitted_at, entries: 1, uploads: 0 })),
+          ...artworks.map((a) => ({ d: a.created_at, entries: 0, uploads: 1 })),
+        ],
+        (r) => r.d,
+        { entries: (r) => r.entries, uploads: (r) => r.uploads },
+        range
+      ),
+    [entries, artworks, range]
+  );
+
+  const sorted = useMemo(() => {
+    const val = (a: ArtworkListItem) =>
+      sort.key === 'title' ? (a.title || '').toLowerCase() : sort.key === 'created_at' ? a.created_at : (a[sort.key] ?? 0);
+    return [...artworks].sort((a, b) => {
+      const x = val(a);
+      const y = val(b);
+      const c = x < y ? -1 : x > y ? 1 : 0;
+      return sort.dir === 'asc' ? c : -c;
+    });
+  }, [artworks, sort]);
+
+  const toggleSort = (key: SortKey) =>
+    setSort((s) => (s.key === key ? { key, dir: s.dir === 'asc' ? 'desc' : 'asc' } : { key, dir: key === 'title' ? 'asc' : 'desc' }));
+
+  const Th = ({ k, children, right }: { k: SortKey; children: React.ReactNode; right?: boolean }) => {
+    const active = sort.key === k;
+    return (
+      <th className={cn('px-3 py-2 font-medium', right && 'text-right')} aria-sort={active ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'}>
+        <button type="button" onClick={() => toggleSort(k)} className={cn('inline-flex items-center gap-1 hover:text-foreground', active && 'text-foreground')}>
+          {children}
+          {active && (sort.dir === 'asc' ? <ArrowUp className="h-3 w-3" aria-hidden="true" /> : <ArrowDown className="h-3 w-3" aria-hidden="true" />)}
+        </button>
+      </th>
+    );
+  };
+
+  const entriesInRange = entries.filter((e) => inRange(e.submitted_at, range)).length;
+  const uploadsInRange = artworks.filter((a) => inRange(a.created_at, range)).length;
 
   return (
-    <div className="flex flex-col gap-4 p-4 md:p-8">
-      <div className="flex flex-col gap-2">
-        <h2 className="text-3xl font-bold tracking-tight">Analytics</h2>
-        <p className="text-muted-foreground">
-          Track the performance of your submissions and engagement metrics.
-        </p>
-      </div>
+    <DashboardPage>
+      <PageHeader
+        title="Analytics"
+        description="How your artwork is performing. Views and favourites are all-time totals."
+        actions={<RangePicker value={range} onChange={setRange} />}
+      />
 
-      {/* Overview Cards */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Views</CardTitle>
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth="2"
-              className="h-4 w-4 text-muted-foreground"
-            >
-              <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
-            </svg>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">4,821</div>
-            <p className="text-xs text-muted-foreground">+16% from last month</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Submissions</CardTitle>
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth="2"
-              className="h-4 w-4 text-muted-foreground"
-            >
-              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-              <circle cx="9" cy="7" r="4" />
-              <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
-            </svg>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">35</div>
-            <p className="text-xs text-muted-foreground">+2 in the last month</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Licenses</CardTitle>
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth="2"
-              className="h-4 w-4 text-muted-foreground"
-            >
-              <rect width="20" height="14" x="2" y="5" rx="2" />
-              <path d="M2 10h20" />
-            </svg>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">12</div>
-            <p className="text-xs text-muted-foreground">+3 from last month</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Engagement Rate</CardTitle>
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth="2"
-              className="h-4 w-4 text-muted-foreground"
-            >
-              <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
-            </svg>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">8.2%</div>
-            <p className="text-xs text-muted-foreground">+0.5% from last month</p>
-          </CardContent>
-        </Card>
-      </div>
+      <KpiGrid>
+        <KpiCard label="Total views" icon={Eye} loading={artworksLoading} value={compactNumber(totals.views)} hint={`${compactNumber(totals.perArtwork)} per artwork on average`} />
+        <KpiCard
+          label="Favourites"
+          icon={Heart}
+          loading={artworksLoading}
+          value={compactNumber(totals.favs)}
+          hint={totals.favRate == null ? 'No views yet' : `${totals.favRate}% of views`}
+        />
+        <KpiCard label="Published artworks" icon={ImageIcon} loading={artworksLoading} value={totals.published} hint={`${artworks.length} in total`} href="/dashboard/artworks" />
+        <KpiCard label="Contest entries" icon={Send} loading={entriesLoading} value={entriesInRange} hint={rangeLabel(range)} />
+      </KpiGrid>
 
-      {/* Date Range Selector */}
-      <div className="flex items-center space-x-2">
-        <button
-          onClick={() => setDateRange('7d')}
-          className={`px-3 py-1 text-sm rounded-md ${
-            dateRange === '7d' ? 'bg-primary text-primary-foreground' : 'bg-muted'
-          }`}
-        >
-          7 days
-        </button>
-        <button
-          onClick={() => setDateRange('30d')}
-          className={`px-3 py-1 text-sm rounded-md ${
-            dateRange === '30d' ? 'bg-primary text-primary-foreground' : 'bg-muted'
-          }`}
-        >
-          30 days
-        </button>
-        <button
-          onClick={() => setDateRange('90d')}
-          className={`px-3 py-1 text-sm rounded-md ${
-            dateRange === '90d' ? 'bg-primary text-primary-foreground' : 'bg-muted'
-          }`}
-        >
-          90 days
-        </button>
-        <button
-          onClick={() => setDateRange('1y')}
-          className={`px-3 py-1 text-sm rounded-md ${
-            dateRange === '1y' ? 'bg-primary text-primary-foreground' : 'bg-muted'
-          }`}
-        >
-          1 year
-        </button>
-      </div>
+      <TrendChartCard
+        title="Output over time"
+        description={rangeLabel(range)}
+        loading={artworksLoading || entriesLoading}
+        data={series}
+        kind="bar"
+        metrics={[
+          { key: 'entries', label: 'Contest entries', total: entriesInRange },
+          { key: 'uploads', label: 'Uploads', total: uploadsInRange },
+        ]}
+      />
 
-      {/* Charts */}
-      <Tabs defaultValue="views" className="space-y-4">
-        <TabsList>
-          <TabsTrigger value="views" className="flex items-center gap-2">
-            <LineChart className="h-4 w-4" />
-            <span>Views</span>
-          </TabsTrigger>
-          <TabsTrigger value="submissions" className="flex items-center gap-2">
-            <BarChart className="h-4 w-4" />
-            <span>Submissions</span>
-          </TabsTrigger>
-          <TabsTrigger value="categories" className="flex items-center gap-2">
-            <PieChart className="h-4 w-4" />
-            <span>Categories</span>
-          </TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="views" className="space-y-4">
-          <Card>
-            <CardHeader>
-              <CardTitle>Views Over Time</CardTitle>
-              <CardDescription>
-                Total views of your submissions over the selected time period.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="h-[300px]">
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart
-                  data={viewsData}
-                  margin={{
-                    top: 10,
-                    right: 30,
-                    left: 0,
-                    bottom: 0,
-                  }}
-                >
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="name" />
-                  <YAxis />
-                  <Tooltip />
-                  <Area
-                    type="monotone"
-                    dataKey="views"
-                    stroke="hsl(var(--primary))"
-                    fill="hsl(var(--primary))"
-                    fillOpacity={0.2}
-                  />
-                </AreaChart>
-              </ResponsiveContainer>
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="submissions" className="space-y-4">
-          <Card>
-            <CardHeader>
-              <CardTitle>Submissions Over Time</CardTitle>
-              <CardDescription>
-                Number of submissions you've created over the selected time period.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="h-[300px]">
-              <ResponsiveContainer width="100%" height="100%">
-                <RechartsBarChart
-                  data={submissionData}
-                  margin={{
-                    top: 10,
-                    right: 30,
-                    left: 0,
-                    bottom: 0,
-                  }}
-                >
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="name" />
-                  <YAxis />
-                  <Tooltip />
-                  <Bar dataKey="submissions" fill="hsl(var(--primary))" />
-                </RechartsBarChart>
-              </ResponsiveContainer>
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="categories" className="space-y-4">
-          <Card>
-            <CardHeader>
-              <CardTitle>Submission Categories</CardTitle>
-              <CardDescription>Breakdown of your submissions by category.</CardDescription>
-            </CardHeader>
-            <CardContent className="h-[300px] flex items-center justify-center">
-              <div className="w-full max-w-md">
-                <ResponsiveContainer width="100%" height={300}>
-                  <RechartsPieChart>
-                    <Pie
-                      data={categoryData}
-                      cx="50%"
-                      cy="50%"
-                      labelLine={false}
-                      outerRadius={100}
-                      fill="#8884d8"
-                      dataKey="value"
-                      label={({ name, percent }) => {
-                        const percentage =
-                          percent != null ? Math.round((percent as number) * 100) : 0;
-                        return `${name} ${percentage}%`;
-                      }}
-                    >
-                      {categoryData.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                      ))}
-                    </Pie>
-                    <Tooltip />
-                  </RechartsPieChart>
-                </ResponsiveContainer>
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-      </Tabs>
-
-      {/* Top Performing Content */}
       <Card>
         <CardHeader>
-          <CardTitle>Top Performing Submissions</CardTitle>
-          <CardDescription>Your submissions with the highest engagement.</CardDescription>
+          <CardTitle className="text-base">Artwork performance</CardTitle>
+          <CardDescription>Click a column to sort. Click a row to manage the artwork.</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {[1, 2, 3, 4].map((i) => (
-                <div key={i} className="flex items-center space-x-4">
-                  <div className="w-16 h-16 rounded bg-muted"></div>
-                  <div>
-                    <h4 className="font-medium">Submission Title {i}</h4>
-                    <p className="text-sm text-muted-foreground">
-                      {Math.floor(Math.random() * 1000)} views • {Math.floor(Math.random() * 50)}{' '}
-                      licenses
-                    </p>
-                  </div>
-                </div>
-              ))}
+          {artworksLoading ? (
+            <Skeleton className="h-64 w-full" />
+          ) : artworks.length === 0 ? (
+            <p className="py-10 text-center text-sm text-muted-foreground">
+              No artworks yet.{' '}
+              <Link href="/dashboard/artworks/new" className="font-medium text-accent-foreground underline-offset-4 hover:underline">
+                Upload your first one
+              </Link>
+            </p>
+          ) : (
+            <div className="overflow-x-auto rounded-lg border">
+              <table className="w-full min-w-[560px] text-sm">
+                <thead className="bg-muted/60 text-left text-xs text-muted-foreground">
+                  <tr>
+                    <Th k="title">Artwork</Th>
+                    <th className="px-3 py-2 font-medium">Status</th>
+                    <Th k="views_count" right>
+                      Views
+                    </Th>
+                    <Th k="favorites_count" right>
+                      Favourites
+                    </Th>
+                    <Th k="created_at" right>
+                      Added
+                    </Th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {sorted.map((a) => (
+                    <tr key={a.id} className="border-t hover:bg-muted/40">
+                      <td className="px-3 py-2">
+                        <Link href={`/dashboard/submissions/${a.id}`} className="flex items-center gap-3 font-medium hover:underline">
+                          <span className="relative h-9 w-9 shrink-0 overflow-hidden rounded bg-muted">
+                            <Image src={a.thumbnail_url || a.file_url || '/placeholder.svg'} alt="" fill sizes="36px" className="object-cover" />
+                          </span>
+                          <span className="line-clamp-1">{a.title || 'Untitled'}</span>
+                        </Link>
+                      </td>
+                      <td className="px-3 py-2">
+                        <Badge variant={a.status === 'published' ? 'success' : a.status === 'rejected' ? 'destructive' : 'secondary'} className="capitalize">
+                          {a.status.replace(/_/g, ' ')}
+                        </Badge>
+                      </td>
+                      <td className="px-3 py-2 text-right tabular-nums">{(a.views_count ?? 0).toLocaleString()}</td>
+                      <td className="px-3 py-2 text-right tabular-nums">{(a.favorites_count ?? 0).toLocaleString()}</td>
+                      <td className="px-3 py-2 text-right text-muted-foreground">{new Date(a.created_at).toLocaleDateString()}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
-          </div>
+          )}
         </CardContent>
       </Card>
-    </div>
+    </DashboardPage>
   );
 }

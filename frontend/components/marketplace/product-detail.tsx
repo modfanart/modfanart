@@ -228,14 +228,14 @@ export function ProductDetail({ id }: { id: string }) {
           {selected ? (
             <p
               className={`flex items-center gap-1.5 text-sm ${
-                availability?.available ? 'text-success' : 'text-destructive'
+                availability?.available ? 'text-success-strong' : 'text-destructive-strong'
               }`}
             >
               {availability?.available && <Check className="h-4 w-4" />}
               {availability?.label}
             </p>
           ) : (
-            <p className="text-sm text-destructive">This combination is unavailable.</p>
+            <p className="text-sm text-destructive-strong">This combination is unavailable.</p>
           )}
 
           <div className="flex items-center gap-4">

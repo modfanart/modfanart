@@ -25,6 +25,40 @@ export interface License {
   seller?: { id: string; username: string };
 }
 
+/** Extra columns GET /licenses/issued joins onto each license. */
+export interface IssuedLicense extends License {
+  order_number?: string | null;
+  order_date?: string | null;
+  unit_price_cents?: number | null;
+  quantity?: number | null;
+}
+
+/**
+ * Accepts the raw /licenses/issued body ({ issuedLicenses } or a bare array)
+ * and returns License rows with the nested `artwork` / `buyer` objects the
+ * pages read, built from the flat joined columns.
+ */
+export function normalizeIssuedLicenses(res: unknown): IssuedLicense[] {
+  const rows: any[] = Array.isArray(res)
+    ? res
+    : ((res as any)?.issuedLicenses ?? (res as any)?.licenses ?? []);
+  return rows.map((r) => ({
+    ...r,
+    unit_price_cents: r.unit_price_cents == null ? null : Number(r.unit_price_cents),
+    artwork:
+      r.artwork ??
+      (r.artwork_id
+        ? {
+            id: r.artwork_id,
+            title: r.artwork_title ?? 'Untitled artwork',
+            thumbnail_url: r.artwork_thumbnail_url ?? null,
+          }
+        : undefined),
+    buyer:
+      r.buyer ?? (r.buyer_id ? { id: r.buyer_id, username: r.buyer_username ?? 'Unknown' } : undefined),
+  }));
+}
+
 export interface RevokeLicenseRequest {
   id: string;
   reason?: string | undefined;
@@ -89,8 +123,12 @@ export const licensesApi = createApi({
     }),
 
     // ── Seller: Issued licenses ───────────────────────────
-    getIssuedLicenses: builder.query<License[], void>({
+    getIssuedLicenses: builder.query<IssuedLicense[], void>({
       query: () => '/issued',
+      // The API responds { issuedLicenses: [...] } with flat joined columns.
+      // Without unwrapping, every consumer called .map/.filter on an object
+      // and the Licensing pages crashed ("licenses.map is not a function").
+      transformResponse: (res: unknown) => normalizeIssuedLicenses(res),
       providesTags: ['IssuedLicenses'],
     }),
 

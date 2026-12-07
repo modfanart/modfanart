@@ -1,4 +1,5 @@
 'use client';
+import { settingsHref } from '@/lib/settings-url';
 
 import { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -52,7 +53,7 @@ function SuccessContent() {
           We couldn&apos;t find that order on your account.
         </p>
         <Button asChild>
-          <Link href="/marketplace/orders">View my orders</Link>
+          <Link href={settingsHref('orders')}>View my orders</Link>
         </Button>
       </div>
     );
@@ -61,12 +62,12 @@ function SuccessContent() {
   if (anyFailed) {
     return (
       <div className="mx-auto max-w-lg py-8 text-center">
-        <h1 className="mb-2 text-2xl font-bold text-destructive">Payment didn&apos;t go through</h1>
+        <h1 className="mb-2 text-2xl font-bold text-destructive-strong">Payment didn&apos;t go through</h1>
         <p className="mb-8 text-muted-foreground">
           Your card wasn&apos;t charged. You can retry from your orders.
         </p>
         <Button asChild>
-          <Link href="/marketplace/orders">Go to my orders</Link>
+          <Link href={settingsHref('orders')}>Go to my orders</Link>
         </Button>
       </div>
     );
@@ -75,7 +76,7 @@ function SuccessContent() {
   return (
     <div className="mx-auto max-w-lg py-8 text-center">
       {allPaid ? (
-        <CheckCircle className="mx-auto mb-4 h-16 w-16 text-success" />
+        <CheckCircle className="mx-auto mb-4 h-16 w-16 text-success-strong" />
       ) : (
         <Clock className="mx-auto mb-4 h-16 w-16 text-warning-strong" />
       )}
@@ -98,7 +99,7 @@ function SuccessContent() {
           {mine.map((o) => (
             <Link
               key={o.id}
-              href={`/marketplace/orders/${o.id}`}
+              href={settingsHref('orders', o.id)}
               className="flex items-center justify-between gap-3 p-4 hover:bg-muted/40"
             >
               <div>
@@ -125,7 +126,7 @@ function SuccessContent() {
           <Link href="/marketplace">Continue shopping</Link>
         </Button>
         <Button variant="outline" asChild>
-          <Link href="/marketplace/orders">View my orders</Link>
+          <Link href={settingsHref('orders')}>View my orders</Link>
         </Button>
       </div>
     </div>

@@ -45,11 +45,13 @@ module.exports = {
           DEFAULT: tok('destructive'),
           foreground: tok('destructive-foreground'),
           subtle: tok('destructive-subtle'),
+          strong: tok('destructive-strong'),
         },
         success: {
           DEFAULT: tok('success'),
           foreground: tok('success-foreground'),
           subtle: tok('success-subtle'),
+          strong: tok('success-strong'),
         },
         warning: {
           DEFAULT: tok('warning'),
@@ -61,6 +63,11 @@ module.exports = {
           DEFAULT: tok('info'),
           foreground: tok('info-foreground'),
           subtle: tok('info-subtle'),
+        },
+        inverse: {
+          DEFAULT: tok('inverse'),
+          foreground: tok('inverse-foreground'),
+          muted: tok('inverse-muted'),
         },
         muted: { DEFAULT: tok('muted'), foreground: tok('muted-foreground') },
         accent: { DEFAULT: tok('accent'), foreground: tok('accent-foreground') },
@@ -107,6 +114,11 @@ module.exports = {
         sm: 'calc(var(--radius) - 4px)',
       },
       keyframes: {
+        // Used by app/page.tsx but was never defined, so nothing animated.
+        'fade-in-up': {
+          from: { opacity: 0, transform: 'translateY(12px)' },
+          to: { opacity: 1, transform: 'translateY(0)' },
+        },
         'accordion-down': {
           from: { height: 0 },
           to: { height: 'var(--radix-accordion-content-height)' },
@@ -117,6 +129,7 @@ module.exports = {
         },
       },
       animation: {
+        'fade-in-up': 'fade-in-up 0.5s ease-out both',
         'accordion-down': 'accordion-down 0.2s ease-out',
         'accordion-up': 'accordion-up 0.2s ease-out',
       },
