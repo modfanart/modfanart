@@ -65,10 +65,30 @@ interface FormState {
 
 /* ───────────────── HELPERS ───────────────── */
 
+// Picked dates are local calendar days. toISOString() converts to UTC first,
+// so in India (UTC+5:30) a date picked at local midnight was saved as the day
+// before. Ported from main's fix to the old brand-manager create page (PR #115).
 const toISODate = (date: Date | string | null | undefined): string | null => {
   if (!date) return null;
   if (typeof date === 'string') return date.split('T')[0]!;
-  return date.toISOString().split('T')[0]!;
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+};
+
+// The other direction: new Date('2026-12-07') is UTC midnight, which shows as
+// the previous day west of UTC, so a bare date is built in local time. A full
+// timestamp from the API (a 17:00 start) is a real instant: show its local day.
+const fromISODate = (value: string | null | undefined): Date | undefined => {
+  if (!value) return undefined;
+  if (value.includes('T')) {
+    const d = new Date(value);
+    return Number.isNaN(d.getTime()) ? undefined : d;
+  }
+  const [year, month, day] = value.split('-').map(Number);
+  if (!year || !month || !day) return undefined;
+  return new Date(year, month - 1, day);
 };
 
 /**
@@ -548,7 +568,7 @@ export default function EditContestPage() {
                   Start Date <span className="text-destructive-strong">*</span>
                 </Label>
                 <SingleDatePicker
-                  date={form.start_date ? new Date(form.start_date) : undefined}
+                  date={fromISODate(form.start_date)}
                   onDateChange={(d) => updateField('start_date', toISODate(d) || '')}
                 />
               </div>
@@ -557,21 +577,21 @@ export default function EditContestPage() {
                   Submission End Date <span className="text-destructive-strong">*</span>
                 </Label>
                 <SingleDatePicker
-                  date={form.submission_end_date ? new Date(form.submission_end_date) : undefined}
+                  date={fromISODate(form.submission_end_date)}
                   onDateChange={(d) => updateField('submission_end_date', toISODate(d) || '')}
                 />
               </div>
               <div className="space-y-2">
                 <Label>Voting End Date (Optional)</Label>
                 <SingleDatePicker
-                  date={form.voting_end_date ? new Date(form.voting_end_date) : undefined}
+                  date={fromISODate(form.voting_end_date)}
                   onDateChange={(d) => updateField('voting_end_date', toISODate(d))}
                 />
               </div>
               <div className="space-y-2">
                 <Label>Judging End Date (Optional)</Label>
                 <SingleDatePicker
-                  date={form.judging_end_date ? new Date(form.judging_end_date) : undefined}
+                  date={fromISODate(form.judging_end_date)}
                   onDateChange={(d) => updateField('judging_end_date', toISODate(d))}
                 />
               </div>

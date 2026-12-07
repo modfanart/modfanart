@@ -12,6 +12,7 @@ import { useJudgeAreaHref } from '@/hooks/use-judge-area-href';
 import { useActiveBrand } from '@/hooks/use-active-brand';
 import { cn } from '@/lib/utils';
 import { isNavActive } from '@/lib/nav-active';
+import { isBrandRole } from '@/lib/marketplace/roles';
 
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Button } from '@/components/ui/button';
@@ -20,6 +21,21 @@ import { Separator } from '@/components/ui/separator';
 export default function Sidebar({ onClose }: { onClose?: () => void }) {
   const pathname = usePathname();
   const { user } = useAuth();
+
+  // From main (PR #115). Not used by the nav yet; kept for permission-gated items.
+  const permissions = user?.role?.permissions ?? {};
+
+  const hasPermission = (permission?: string) => {
+    if (!permission) return true;
+
+    // Admin / wildcard permissions
+    if (permissions['*'] === true || permissions['all'] === true) {
+      return true;
+    }
+
+    return permissions[permission] === true;
+  };
+  void hasPermission;
 
   // Judging is granted per contest through contest_judges, not through a role,
   // so it cannot come from sidebarConfig (which is keyed on user.role.name).
@@ -122,14 +138,21 @@ export default function Sidebar({ onClose }: { onClose?: () => void }) {
         </div>
       </ScrollArea>
 
-      {/* D4: brand roles already have Settings in their nav list; showing it
-          again here duplicated it. Other roles get it here. */}
+      {/* One Settings entry per role. main (PR #115) took Settings out of the
+          brand nav list, so brands get this button too: theirs is the brand
+          settings page. Shown only if the nav list doesn't already have it. */}
       {!navigation.some((item) => item.name === 'Settings') && (
         <>
           <Separator />
           <div className="p-4">
             <Button variant="outline" className="w-full justify-start gap-2" asChild>
-              <Link href="/settings" onClick={() => onClose?.()}>
+              <Link
+                href={isBrandRole(user?.role?.name) ? '/dashboard/settings' : '/settings'}
+                aria-current={
+                  pathname === '/settings' || pathname === '/dashboard/settings' ? 'page' : undefined
+                }
+                onClick={() => onClose?.()}
+              >
                 <Settings className="h-4 w-4" aria-hidden="true" />
                 Settings
               </Link>
